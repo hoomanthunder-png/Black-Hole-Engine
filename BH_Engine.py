@@ -1,4 +1,4 @@
-import NumberLex, warnings, csv, os, re, numpy as np, scipy.optimize as opt; from colorama import Fore
+import NumberLex, warnings, csv, re, numpy as np, scipy.optimize as opt; from colorama import Fore
 
 #matplotlib liberary
 import matplotlib.pyplot as plt
@@ -12,13 +12,13 @@ plt.show(block=False)
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 
-print(Fore.MAGENTA + "Black Hole Engine. Version = 16.772" + Fore.RESET)
+print(Fore.MAGENTA + "Black Hole Engine. Version = 16.776" + Fore.RESET)
 print()
 
 bh_name = ""
 bh_data = [{}]
 fieldnames = []
-sun = 1989000000000000000000000000000
+SUN = 1989000000000000000000000000000
 c = 299792458
 c2 = 89875517873681764
 c3 = 26944002417373989539335912
@@ -138,26 +138,26 @@ def main():
 
     #select, print, and construct custome informations
     bh_info_list = select_bh_info(bh_type)
-    black_hole_info_print(bh_type, bh_mass, solar_mass, a_star, bh_info_list[0], bh_info_list[1], bh_info_list[2], bh_info_list[3], bh_info_list[4])
-    black_hole_construct(bh_type, bh_mass, a_star, bh_info_list[0], bh_info_list[1], bh_info_list[2], bh_info_list[3], bh_info_list[4])
+    black_hole_info_print(bh_type, bh_mass, solar_mass, a_star, *bh_info_list)
+    black_hole_construct(bh_type, bh_mass, a_star, *bh_info_list)
 
     #select, and construct space-time
     st_type_list = select_space_time_type(bh_type)
-    space_time_construct(bh_type, bh_mass, a_star, st_type_list[0], st_type_list[1], st_type_list[2], st_type_list[3], outer_event_horizon_radius(bh_type, bh_mass, a_star, np.radians(90), False))
+    space_time_construct(bh_type, bh_mass, a_star, *st_type_list, outer_event_horizon_radius(bh_type, bh_mass, a_star, np.radians(90), False))
 
     #select, print, and construct photon orbitals
     orbital_list = select_photon_orbitals(bh_type)
     photon_orbitals_info_print(bh_type, bh_mass, a_star, orbital_list[0], orbital_list[1], orbital_list[3], orbital_list[4], orbital_list[5], orbital_list[6], orbital_list[7], orbital_list[9], orbital_list[10], orbital_list[11])
-    photon_orbitals_construct(bh_type, bh_mass, a_star, orbital_list[0], orbital_list[1], orbital_list[2], orbital_list[3], orbital_list[4], orbital_list[5], orbital_list[6], orbital_list[7], orbital_list[8], orbital_list[9], orbital_list[10], orbital_list[11])
+    photon_orbitals_construct(bh_type, bh_mass, a_star, *orbital_list)
 
     #select, print, and construct ISCO orbitals
     orbital_list = select_isco_orbitals(bh_type)
     isco_orbitals_info_print(bh_type, bh_mass, a_star, orbital_list[0], orbital_list[1], orbital_list[3], orbital_list[4], orbital_list[5], orbital_list[6], orbital_list[7], orbital_list[9], orbital_list[10], orbital_list[11])
-    isco_orbitals_construct(bh_type, bh_mass, a_star, orbital_list[0], orbital_list[1], orbital_list[2], orbital_list[3], orbital_list[4], orbital_list[5], orbital_list[6], orbital_list[7], orbital_list[8], orbital_list[9], orbital_list[10], orbital_list[11])
+    isco_orbitals_construct(bh_type, bh_mass, a_star, *orbital_list)
 
     #select, print, and construct metter/light experience
     xp_list = select_object_experience_type(bh_type, bh_mass, a_star)
-    object_experience(bh_type, bh_mass, a_star, xp_list[0], xp_list[1], xp_list[2], xp_list[3], xp_list[4], xp_list[5], xp_list[6], xp_list[7])
+    object_experience(bh_type, bh_mass, a_star, *xp_list)
 
     input("Press Enter to exit...")
 
@@ -550,11 +550,11 @@ def mass_parser(bh_mass):
         elif unit != "" and unit == "kg":
             bh_mass = bh_mass.replace("kg", "")
             bh_mass = int(bh_mass)
-            solar_mass = bh_mass / sun
+            solar_mass = bh_mass / SUN
         elif unit == "":
             bh_mass = int(bh_mass)
             solar_mass = bh_mass
-            bh_mass = bh_mass * sun
+            bh_mass = bh_mass * SUN
             if bh_mass == 0:
                 print(f"{Fore.LIGHTCYAN_EX} mass converter says:{Fore.LIGHTRED_EX} mass cannot be zero!")
                 print()
