@@ -12,7 +12,7 @@ plt.show(block=False)
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 
-print(Fore.MAGENTA + "Black Hole Engine. Version = 16.776" + Fore.RESET)
+print(Fore.MAGENTA + "Black Hole Engine. Version = 16.785" + Fore.RESET)
 print()
 
 bh_name = ""
@@ -133,7 +133,7 @@ def main():
         else:
             solar_mass = mass_result[0]
             bh_mass = mass_result[1]
-            black_hole_info_print(bh_type, bh_mass, solar_mass, a_star, False, False, False, False, False)
+            black_hole_info_print(bh_type, bh_mass, solar_mass, a_star,*[False] * 5)
             break
 
     #select, print, and construct custome informations
@@ -147,12 +147,12 @@ def main():
 
     #select, print, and construct photon orbitals
     orbital_list = select_photon_orbitals(bh_type)
-    photon_orbitals_info_print(bh_type, bh_mass, a_star, orbital_list[0], orbital_list[1], orbital_list[3], orbital_list[4], orbital_list[5], orbital_list[6], orbital_list[7], orbital_list[9], orbital_list[10], orbital_list[11])
+    photon_orbitals_info_print(bh_type, bh_mass, a_star, *orbital_list[:8], *orbital_list[9:])
     photon_orbitals_construct(bh_type, bh_mass, a_star, *orbital_list)
 
     #select, print, and construct ISCO orbitals
     orbital_list = select_isco_orbitals(bh_type)
-    isco_orbitals_info_print(bh_type, bh_mass, a_star, orbital_list[0], orbital_list[1], orbital_list[3], orbital_list[4], orbital_list[5], orbital_list[6], orbital_list[7], orbital_list[9], orbital_list[10], orbital_list[11])
+    isco_orbitals_info_print(bh_type, bh_mass, a_star, *orbital_list[:8], *orbital_list[9:])
     isco_orbitals_construct(bh_type, bh_mass, a_star, *orbital_list)
 
     #select, print, and construct metter/light experience
@@ -908,7 +908,7 @@ def black_hole_construct(bh_type, bh_mass, a_star, singularity, inner_ergosphere
 #selecting the type of space-time to show
 def select_space_time_type(bh_type):
     exit_first_loop = 0
-    dimension, flat_st, bent_st, twisted_st = False, False, False, False
+    dimension, flat_st, bent_st, twisted_st = [False] * 4
 
     print(Fore.LIGHTYELLOW_EX + "Now Choose which type of space-time you want to show!\n"
     + Fore.LIGHTBLACK_EX + "Enter 1 to show and 0 to not show." + Fore.RESET)
@@ -936,7 +936,7 @@ def select_space_time_type(bh_type):
             print()
             match dimension:
                 case "0":
-                    return False, False, False, False
+                    return [False] * 4
                 case "1":
                     dimension = "2D"
                 case "2":
@@ -1017,20 +1017,20 @@ def space_time_construct(bh_type, bh_mass, a_star, dimension, flat_st, bent_st, 
 
     #bent space-time
     if bent_st == True:
-        bent_space_time = bend_space_time(space_time[0], space_time[1], space_time[2], space_time[3], space_time[4], dimension, event_horizon_radius)
+        bent_space_time = bend_space_time(*space_time, dimension, event_horizon_radius)
 
     #twisted space-time
     if (bh_type == "kerr" or bh_type == "2") and (twisted_st == True):
         if bent_st == True:
-            twisted_space_time = twist_space_time(bh_mass, a_star, bent_space_time[0], bent_space_time[1], bent_space_time[2], bent_space_time[3], bent_space_time[4], dimension, event_horizon_radius)
+            twisted_space_time = twist_space_time(bh_mass, a_star, *bent_space_time, dimension, event_horizon_radius)
         else:
-            twisted_space_time = twist_space_time(bh_mass, a_star, space_time[0], space_time[1], space_time[2], space_time[3], space_time[4], dimension, event_horizon_radius)
+            twisted_space_time = twist_space_time(bh_mass, a_star, *space_time, dimension, event_horizon_radius)
 
 #selecting photon orbitals to show
 def select_photon_orbitals(bh_type):
     exit_first_loop = 0
-    co_photon_ring, co_photon_multiple_rings, co_photon_sphere, counter_photon_ring, counter_photon_multiple_rings, counter_photon_sphere = False, False, False, False, False, False
-    co_photon_ring_polar_angle, co_photon_ring_azimuthal_angle, co_photon_multiple_rings_count, counter_photon_ring_polar_angle, counter_photon_ring_azimuthal_angle, counter_photon_multiple_rings_count = 0, 0, 0, 0, 0, 0
+    co_photon_ring, co_photon_multiple_rings, co_photon_sphere, counter_photon_ring, counter_photon_multiple_rings, counter_photon_sphere = [False] * 6
+    co_photon_ring_polar_angle, co_photon_ring_azimuthal_angle, co_photon_multiple_rings_count, counter_photon_ring_polar_angle, counter_photon_ring_azimuthal_angle, counter_photon_multiple_rings_count = [0] * 6
     
     print(Fore.LIGHTYELLOW_EX + "Now Choose which Photon orbitals of this Black Hole you want to show!\n"
     + Fore.LIGHTBLACK_EX + "Enter 1 to show and 0 to not show." + Fore.RESET)
@@ -1539,8 +1539,8 @@ def photon_orbitals_construct(bh_type, bh_mass, a_star, co_photon_ring, co_photo
 #selecting ISCO orbitals to show
 def select_isco_orbitals(bh_type):
     exit_first_loop = 0
-    co_isco_ring, co_isco_multiple_rings, co_isco_sphere, counter_isco_ring, counter_isco_multiple_rings, counter_isco_sphere = False, False, False, False, False, False
-    co_isco_ring_polar_angle, co_isco_ring_azimuthal_angle, co_isco_multiple_rings_count, counter_isco_ring_polar_angle, counter_isco_ring_azimuthal_angle, counter_isco_multiple_rings_count = 0, 0, 0, 0, 0, 0
+    co_isco_ring, co_isco_multiple_rings, co_isco_sphere, counter_isco_ring, counter_isco_multiple_rings, counter_isco_sphere = [False] * 6
+    co_isco_ring_polar_angle, co_isco_ring_azimuthal_angle, co_isco_multiple_rings_count, counter_isco_ring_polar_angle, counter_isco_ring_azimuthal_angle, counter_isco_multiple_rings_count = [0] * 6
     
     print(Fore.LIGHTYELLOW_EX + "Now Choose which ISCO orbitals of this Black Hole you want to show!\n"
     + Fore.LIGHTBLACK_EX + "Enter 1 to show and 0 to not show." + Fore.RESET)
@@ -2049,7 +2049,7 @@ def isco_orbitals_construct(bh_type, bh_mass, a_star, co_isco_ring, co_isco_ring
 
 #selecting object experience to show
 def select_object_experience_type(bh_type, bh_mass, a_star):
-    distance, direction, s_polar_angle, s_azimuthal_angle, velocity, v_polar_angle, v_azimuthal_angle = None, None, None, None, None, None, None
+    distance, direction, s_polar_angle, s_azimuthal_angle, velocity, v_polar_angle, v_azimuthal_angle = [None] * 7
     while True:
         xp_type = input(Fore.LIGHTYELLOW_EX + "Choose the type of experience around this Monster!\n"
         + Fore.LIGHTBLACK_EX + "Enter '0' as no experience\n"
@@ -2356,7 +2356,7 @@ def object_experience(bh_type, bh_mass, a_star, xp_type, distance, direction, s_
             print(Fore.RED + "Orbiting Object Statistics" + Fore.RESET)
             object_data = stationary_object_xp_draw(bh_type, bh_mass, a_star, distance, s_polar_angle, s_azimuthal_angle)
             orbiting_object_xp_info_print(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, True)
-            orbiting_object_xp_draw(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, object_data[0], object_data[1], object_data[2], object_data[3], object_data[4], object_data[5])
+            orbiting_object_xp_draw(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, *object_data)
 
         case "3":
             ...
@@ -4445,15 +4445,9 @@ def stationary_object_xp_info_print(bh_type, bh_mass, a_star, distance, s_polar_
 def stationary_object_xp_draw(bh_type, bh_mass, a_star, distance, s_polar_angle, s_azimuthal_angle):
     object_data = stationary_object_xp_info_print(bh_type, bh_mass, a_star, distance, s_polar_angle, s_azimuthal_angle, False)
 
-    x_center, y_center, z_center = object_data[0], object_data[1], object_data[2]
+    x_center, y_center, z_center = object_data[:3]
 
-    outer_ev = object_data[3]
-
-    object_cartesian_distance_from_bh_center = object_data[4]
-
-    object_cartesian_distance_from_horizon = object_data[5]
-
-    object_cartesian_distance_from_ergosphere = object_data[6]
+    outer_ev, object_cartesian_distance_from_bh_center, object_cartesian_distance_from_horizon, object_cartesian_distance_from_ergosphere = object_data[3:7]
 
     if bh_type in ["kerr", "2"] and object_cartesian_distance_from_ergosphere <= 0:
         edgecolor = "red"
@@ -4590,13 +4584,9 @@ def orbiting_object_xp_draw(bh_type, bh_mass, a_star, distance, direction, s_pol
 
     object_data = orbiting_object_xp_info_print(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, False)
 
-    x_center, y_center, z_center = object_data[0], object_data[1], object_data[2]
+    x_center, y_center, z_center = object_data[:3]
 
-    outer_ev, photon_ring, isco_ring = object_data[3], object_data[4], object_data[5]
-
-    object_cartesian_distance_from_bh_center = object_data[6]
-
-    object_cartesian_distance_from_horizon = object_data[7]
+    outer_ev, photon_ring, isco_ring, object_cartesian_distance_from_bh_center, object_cartesian_distance_from_horizon = object_data[3:8]
 
     if cartesian_radius(bh_mass, photon_ring, a_star, s_polar_angle) >= object_cartesian_distance_from_bh_center:
         edgecolor = "red"
