@@ -12,7 +12,7 @@ plt.show(block=False)
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 
-print(Fore.MAGENTA + "Black Hole Engine. Version = 16.785" + Fore.RESET)
+print(Fore.MAGENTA + "Black Hole Engine. Version = 16.796" + Fore.RESET)
 print()
 
 bh_name = ""
@@ -385,6 +385,19 @@ def main():
 
 #getting and checking the black hole's 3 first important parameters
 def type_check(bh_type):
+    """
+    Validates and Normalizes the black hole type.
+
+    Args:
+        bh_type (str): The black hole type. Accepts 'schw' or '1'
+                       for a Schwarzschild black hole, and 'kerr'
+                       or '2' for a Kerr black hole.
+
+    Returns:
+        str: 'schw' if the input represents a Schwarzschild black hole.
+             'kerr' if the input represents a Kerr black hole.
+        bool: False if the input is invalid.
+    """
     bh_type = bh_type.lower().strip()
 
     if not bh_type in ["schw", "1", "kerr", "2"]:
@@ -397,6 +410,24 @@ def type_check(bh_type):
         return "kerr"
 
 def spin_parser(a_star):
+    """
+    Validates, parses, and converts the black hole's spin input.
+
+    Args:
+        a_star (str): The black hole spin input. Accepts dimensionless
+                      spin values, speeds expressed as a fraction of c,
+                      or speeds with units of km/s, kms, m/s, or ms.
+                      Removes irrelevant characters and identifies the
+                      corresponding unit.    
+
+    Returns:
+        tuple: A tuple containing:
+            float: The dimensionless spin parameter.
+            float: The corresponding physical speed in m/s.
+        tuple: (None, None) if the input represents a non-spinning black hole.
+        tuple: (False, None) if the input is invalid or outside the
+               allowed scientific range.
+    """
     a_star = a_star.lower()
     unit = ""
     velocity = 0
@@ -407,7 +438,7 @@ def spin_parser(a_star):
         print()
         return None, None
 
-    #deleting all nonesence characters except (0-9,.,c,k,m,s,/)
+    #deleting all irrelevant characters except (0-9,.,c,k,m,s,/)
     a_star = re.sub(r"[^0-9.ckms/]", "", a_star)
 
     #c is in priority
@@ -534,32 +565,59 @@ def spin_parser(a_star):
             return False, None
 
 def mass_parser(bh_mass):
+    """
+    Validates, parses, and converts the black hole's mass.
+
+    Args:
+        bh_mass (str): The black hole mass input. Accepts a numerical
+                    value with or without the 'kg' unit.
+                    Values without a unit are interpreted as solar masses.
+
+    Returns:
+        tuple: A tuple containing:
+            float: Mass in solar masses.
+            int: Mass in kilograms.
+        tuple: (False, None) if the input is empty, contains invalid
+            characters, has an unsupported unit, or represents zero mass.
+    """
     if bh_mass != "":
         unit = ""
+
         for i in str(bh_mass):
             if not i.isalnum():
                 print(f"{Fore.LIGHTCYAN_EX} mass converter says:{Fore.LIGHTRED_EX} Incorrect mass! cannot have non-alnums!")
                 print()
                 return False, None
+            
             if i.isalpha():
                 unit += str(i)
+
         if unit != "" and unit != "kg":
             print(f"{Fore.LIGHTCYAN_EX} mass converter says:{Fore.LIGHTRED_EX} Incorrect mass unit! must have 'kg' or without unit!")
             print()
             return False, None
+        
         elif unit != "" and unit == "kg":
             bh_mass = bh_mass.replace("kg", "")
-            bh_mass = int(bh_mass)
-            solar_mass = bh_mass / SUN
-        elif unit == "":
-            bh_mass = int(bh_mass)
-            solar_mass = bh_mass
-            bh_mass = bh_mass * SUN
-            if bh_mass == 0:
+            if int(bh_mass) == 0:
                 print(f"{Fore.LIGHTCYAN_EX} mass converter says:{Fore.LIGHTRED_EX} mass cannot be zero!")
                 print()
                 return False, None
+            
+            bh_mass = int(bh_mass)
+            solar_mass = bh_mass / SUN
+
+        elif unit == "":
+            if int(bh_mass) == 0:
+                print(f"{Fore.LIGHTCYAN_EX} mass converter says:{Fore.LIGHTRED_EX} mass cannot be zero!")
+                print()
+                return False, None
+                
+            bh_mass = int(bh_mass)
+            solar_mass = bh_mass
+            bh_mass = bh_mass * SUN
         return solar_mass, bh_mass
+    
     else:
         print(f"{Fore.LIGHTCYAN_EX} mass converter says:{Fore.LIGHTRED_EX} mass cannot be empty!")
         print()
@@ -567,7 +625,21 @@ def mass_parser(bh_mass):
     
 #selecting which part of the black hole to show
 def select_bh_info(bh_type):
-    print(Fore.LIGHTYELLOW_EX + "Now Choose which informations of this Black Hole you want to know!\n"
+    """
+    Collects the user's selections of black hole structures and validates them.
+
+    Args:
+        bh_type (str): Gets The validated black hole type ('schw' or 'kerr').
+                       Determines which black hole structures are
+                       presented to the user for selection.
+
+    Returns:
+        tuple: A tuple of 5 Boolean values:
+            bool: True if the corresponding selection is 1
+                  False if the corresponding selection is 0
+    """
+
+    print(Fore.LIGHTYELLOW_EX + "Now Choose which informations of this Black Hole you want to know about!\n"
     + Fore.LIGHTBLACK_EX + "Enter 1 to show and 0 to not show." + Fore.RESET)
     print(Fore.LIGHTYELLOW_EX + "==================================================" + Fore.RESET)
     print()
