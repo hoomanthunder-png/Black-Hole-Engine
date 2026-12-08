@@ -92,7 +92,7 @@ def main():
             break
 
     #getting black hole's spin parameter
-    if bh_type == "kerr" or bh_type == "2":
+    if bh_type in ("kerr", "2"):
         while True:
             a_star = input(Fore.LIGHTYELLOW_EX + "What is the Dimensionless Spin Parameter (must be between 0 and 1):\n"
                 + Fore.LIGHTBLACK_EX + "0 = The Black Hole is Actually a Schwarzschild Black Hole.\n"
@@ -131,14 +131,13 @@ def main():
         if mass_result[0] == False:
             continue
         else:
-            solar_mass = mass_result[0]
             bh_mass = mass_result[1]
-            black_hole_info_print(bh_type, bh_mass, solar_mass, a_star,*[False] * 5)
+            black_hole_info_print(bh_type, bh_mass, a_star,*[False] * 5)
             break
 
     #select, print, and construct custome informations
     bh_info_list = select_bh_info(bh_type)
-    black_hole_info_print(bh_type, bh_mass, solar_mass, a_star, *bh_info_list)
+    black_hole_info_print(bh_type, bh_mass, a_star, *bh_info_list)
     black_hole_construct(bh_type, bh_mass, a_star, *bh_info_list)
 
     #select, and construct space-time
@@ -808,7 +807,37 @@ def select_bh_info(bh_type):
             #returning results for schw black hole
             return singularity, inner_ergosphere, inner_event_horizon, outer_event_horizon, outer_ergosphere
         
-def black_hole_info_print(bh_type, bh_mass, solar_mass, a_star, singularity, inner_ergosphere, inner_horizon, outer_horizon, outer_ergosphere):
+def black_hole_info_print(bh_type, bh_mass, a_star, singularity, inner_ergosphere, inner_horizon, outer_horizon, outer_ergosphere):
+    """
+    Receives the black hole basic information (type, mass, and dimensionless spin parameter)
+    and 5 Boolean flags returned by the function 'select_bh_info()'
+    and prints the black hole's statistics selected by the user.
+
+    Args:
+        bh_type (str): The pre-validated black hole type. Accepts 'schw'
+                for a Schwarzschild black hole, and 'kerr' for a Kerr black hole.
+
+        bh_mass (int): The pre-validated black hole's mass in kilograms.
+
+        a_star (float): The pre-validated black hole's dimensionless spin parameter.
+
+        singularity (bool): Indicates whether the black hole's singularity is selected for display.
+
+        inner_ergosphere (bool): Indicates whether the black hole's inner ergosphere is selected for display.
+
+        inner_horizon (bool): Indicates whether the black hole's inner event horizon is selected for display.
+
+        outer_horizon (bool): Indicates whether the black hole's outer event horizon is selected for display.
+
+        outer_ergosphere (bool): Indicates whether the black hole's outer ergosphere is selected for display.
+
+    Returns:
+            None
+
+    Output:
+            Prints the black hole's statistics, including its basic
+            properties and the selected structures.
+    """
     print()
     print(Fore.BLUE + "==================================================" + Fore.RESET)
     print(Fore.RED + "Your Black Hole Statistics" + Fore.RESET)
@@ -829,15 +858,15 @@ def black_hole_info_print(bh_type, bh_mass, solar_mass, a_star, singularity, inn
             statistics("Black Hole Velocity at the Equator", "0")
 
             #printing in solar mass
-            print(Fore.LIGHTGREEN_EX + f"Solar Mass: {Fore.RESET} {solar_mass:,} Solar Masses!", end="\n")
-            statistics("Solar Mass", f"{solar_mass:,} Solar Masses!")
+            print(Fore.LIGHTGREEN_EX + f"Solar Mass: {Fore.RESET} {mass_parser(bh_mass)[0]:,} Solar Masses!", end="\n")
+            statistics("Solar Mass", f"{mass_parser(bh_mass)[0]:,} Solar Masses!")
 
-            if solar_mass < 1:
+            if mass_parser(bh_mass)[0] < 1:
                 print(Fore.LIGHTBLACK_EX + f"Less than one Solar Mass!" + Fore.RESET)
                 statistics("Solar Mass in Words", "Less than one Solar Mass!")
             else:
-                print(Fore.LIGHTBLACK_EX + f"{NumberLex.mag_caller(str(solar_mass))} Solar Masses!" + Fore.RESET)
-                statistics("Solar Mass in Words", f"{NumberLex.mag_caller(str(solar_mass))} Solar Masses!")
+                print(Fore.LIGHTBLACK_EX + f"{NumberLex.mag_caller(str(mass_parser(bh_mass)[0]))} Solar Masses!" + Fore.RESET)
+                statistics("Solar Mass in Words", f"{NumberLex.mag_caller(str(mass_parser(bh_mass)[0]))} Solar Masses!")
 
             #printing in kilograms
             print(Fore.LIGHTGREEN_EX + f"SI Mass{Fore.RESET} {bh_mass:,} KG!", end="\n")
@@ -878,14 +907,14 @@ def black_hole_info_print(bh_type, bh_mass, solar_mass, a_star, singularity, inn
             statistics("Black Hole Velocity at the Equator", f"{speed_unit_manager(velocity)}")
 
             #printing in solar mass
-            print(Fore.LIGHTGREEN_EX + f"Solar Mass: {Fore.RESET} {solar_mass:,} Solar Masses!", end="\n")
-            statistics("Solar Mass", f"{solar_mass:,} Solar Masses!")
-            if solar_mass < 1:
+            print(Fore.LIGHTGREEN_EX + f"Solar Mass: {Fore.RESET} {mass_parser(bh_mass)[0]:,} Solar Masses!", end="\n")
+            statistics("Solar Mass", f"{mass_parser(bh_mass)[0]:,} Solar Masses!")
+            if mass_parser(bh_mass)[0] < 1:
                 print(Fore.LIGHTBLACK_EX + f"Less than one Solar Mass!" + Fore.RESET)
                 statistics("Solar Mass in Words", "Less than one Solar Mass!")
             else:
-                print(Fore.LIGHTBLACK_EX + f"{NumberLex.mag_caller(str(solar_mass))} Solar Masses!" + Fore.RESET)
-                statistics("Solar Mass in Words", f"{NumberLex.mag_caller(str(solar_mass))} Solar Masses!")
+                print(Fore.LIGHTBLACK_EX + f"{NumberLex.mag_caller(str(mass_parser(bh_mass)[0]))} Solar Masses!" + Fore.RESET)
+                statistics("Solar Mass in Words", f"{NumberLex.mag_caller(str(mass_parser(bh_mass)[0]))} Solar Masses!")
 
             #printing in kilograms
             print(Fore.LIGHTGREEN_EX + f"SI Mass: {Fore.RESET} {bh_mass:,} KG!", end="\n")
@@ -946,6 +975,32 @@ def black_hole_info_print(bh_type, bh_mass, solar_mass, a_star, singularity, inn
     print()
 
 def black_hole_construct(bh_type, bh_mass, a_star, singularity, inner_ergosphere, inner_horizon, outer_horizon, outer_ergosphere):
+    """
+    Receives the black hole basic information (type, mass, and dimensionless spin parameter)
+    and 5 Boolean flags returned by the function 'select_bh_info()'
+    and constructs the black hole's structures selected by the user by calling the corresponding constructor functions.
+
+    Args:
+        bh_type (str): The pre-validated black hole type. Accepts 'schw'
+                for a Schwarzschild black hole, and 'kerr' for a Kerr black hole.
+
+        bh_mass (int): The pre-validated black hole's mass in kilograms.
+
+        a_star (float): The pre-validated black hole's dimensionless spin parameter.
+
+        singularity (bool): Indicates whether the black hole's singularity is selected for draw.
+
+        inner_ergosphere (bool): Indicates whether the black hole's inner ergosphere is selected for draw.
+
+        inner_horizon (bool): Indicates whether the black hole's inner event horizon is selected for draw.
+
+        outer_horizon (bool): Indicates whether the black hole's outer event horizon is selected for draw.
+
+        outer_ergosphere (bool): Indicates whether the black hole's outer ergosphere is selected for draw.
+
+    Returns:
+        None
+    """
     match bh_type:
         case "schw" | "1":
             #singularity
@@ -979,14 +1034,31 @@ def black_hole_construct(bh_type, bh_mass, a_star, singularity, inner_ergosphere
 
 #selecting the type of space-time to show
 def select_space_time_type(bh_type):
+    """
+    Collects and validates the user's selections for space-time visualization,
+    including its dimensions, flatness, curvature, and twisting (for kerr black holes).
+
+    Args:
+        bh_type (str): Gets The validated black hole type ('schw' or 'kerr').
+                    Determines whether the twisting option is presented to the user
+
+    Returns:
+            tuple: A tuple containing 4 values
+                str or bool: The selected space-time dimension ('2D' or '3D'),
+                or False if space-time visualization is disabled.
+            bool: Indicates whether flat space-time is selected.
+            bool: Indicates whether curved space-time is selected.
+            bool: Indicates whether twisted space-time is selected.
+    """
     exit_first_loop = 0
     dimension, flat_st, bent_st, twisted_st = [False] * 4
 
-    print(Fore.LIGHTYELLOW_EX + "Now Choose which type of space-time you want to show!\n"
+    print(Fore.LIGHTYELLOW_EX + "Now Choose which type of space-time you want to see!\n"
     + Fore.LIGHTBLACK_EX + "Enter 1 to show and 0 to not show." + Fore.RESET)
     print(Fore.LIGHTYELLOW_EX + "==================================================" + Fore.RESET)
     print()
 
+    #choosing dimensions (2D or 3D)
     while True:
         dimension = input(Fore.LIGHTYELLOW_EX + "2D Space-Time or 3D Space_Time?\n"
             + Fore.LIGHTBLACK_EX + "2D Space-Time: A simplified visualization using one spatial "
@@ -1083,6 +1155,9 @@ def select_space_time_type(bh_type):
     return dimension, flat_st, bent_st, twisted_st
 
 def space_time_construct(bh_type, bh_mass, a_star, dimension, flat_st, bent_st, twisted_st, event_horizon_radius):
+    """
+
+    """
     #flat space-time
     if flat_st == True:
         space_time = space_time_draw(dimension, event_horizon_radius)
