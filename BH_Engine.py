@@ -2,9 +2,9 @@ import NumberLex, warnings, csv, re, numpy as np, scipy.optimize as opt; from co
 
 #matplotlib liberary
 import matplotlib.pyplot as plt
-from mpl_toolkits.mplot3d.art3d import Line3DCollection
-from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
 import matplotlib.patheffects as pe
+from matplotlib.text import Text
 fig = plt.figure()
 ax = fig.add_subplot(111, projection="3d")
 fig.subplots_adjust(left=0, right=1, bottom=0, top=1)
@@ -12,8 +12,9 @@ plt.show(block=False)
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 
-print(Fore.MAGENTA + "Black Hole Engine. Version = 16.796" + Fore.RESET)
+print(Fore.MAGENTA + "Black Hole Engine. Version = 17.247" + Fore.RESET)
 print()
+
 
 bh_name = ""
 bh_data = [{}]
@@ -126,12 +127,11 @@ def main():
             "or Add 'kg' at the end\n"
             + Fore.RESET + "==============================\n"
             ">>>").strip().lower()
-
-        mass_result = mass_parser(bh_mass)
-        if mass_result[0] == False:
+        
+        if mass_parser(bh_mass)[0] == False:
             continue
         else:
-            bh_mass = mass_result[1]
+            bh_mass = mass_parser(bh_mass)[1]
             black_hole_info_print(bh_type, bh_mass, a_star,*[False] * 5)
             break
 
@@ -146,12 +146,12 @@ def main():
 
     #select, print, and construct photon orbitals
     orbital_list = select_photon_orbitals(bh_type)
-    photon_orbitals_info_print(bh_type, bh_mass, a_star, *orbital_list[:8], *orbital_list[9:])
+    photon_orbitals_info_print(bh_type, bh_mass, a_star, *orbital_list[:2], *orbital_list[3:8], *orbital_list[9:])
     photon_orbitals_construct(bh_type, bh_mass, a_star, *orbital_list)
 
     #select, print, and construct ISCO orbitals
     orbital_list = select_isco_orbitals(bh_type)
-    isco_orbitals_info_print(bh_type, bh_mass, a_star, *orbital_list[:8], *orbital_list[9:])
+    isco_orbitals_info_print(bh_type, bh_mass, a_star, *orbital_list[:2], *orbital_list[3:8], *orbital_list[9:])
     isco_orbitals_construct(bh_type, bh_mass, a_star, *orbital_list)
 
     #select, print, and construct metter/light experience
@@ -160,241 +160,19 @@ def main():
 
     input("Press Enter to exit...")
 
-    # #getting type of the experience
-    # while True:
-    #     near_type = input(Fore.LIGHTYELLOW_EX + "Alright! you want to be Stationary or Orbiting?\n"
-    #     + Fore.RESET + "==============================\n"
-    #     ">>>").strip().lower()
-    #     match near_type:
-    #         case "stationary":
-    #             while True:
-    #                 print()
-    #                 time = input(Fore.LIGHTYELLOW_EX + "how long you want to be near it?\n"
-    #                 + Fore.LIGHTBLACK_EX + "use 's' as Seconds\n"
-    #                 "use 'm' as Minutes\n"
-    #                 "use 'h' as Hours\n"
-    #                 "use 'd' as Days\n"
-    #                 "use 'mn' as Months\n"
-    #                 "use 'y' as Years\n"
-    #                 "or enter without any to use 'h' as default\n"
-    #                 + Fore.RESET + "==============================\n"
-    #                 ">>>")
-    #                 for i in time:
-    #                     if i.isalpha():
-    #                         time_type = time_type + str(i) 
-    #                         time = time.replace(i, "")
-
-    #                 if time_type == "": time_type = "h"
-    #                 time = int(time)
-    #                 dilated_time = time_dilation(a_star, "stationary", "", bh_mass, distance, time, 90)
-    #                 if dilated_time == False:
-    #                     print(Fore.RED + "You're In the Black Hole's Ergosphere. You Can't be Stationary in here!!!" + Fore.RESET)
-    #                 else:
-    #                     print(Fore.LIGHTGREEN_EX + f"If you spend {Fore.LIGHTBLUE_EX} {time:,.3f} {time_type_list[time_type]} {Fore.LIGHTGREEN_EX} near this Black Hole while you're Stationary, then about {Fore.LIGHTBLUE_EX} {dilated_time:,.3f} {time_type_list[time_type]} {Fore.LIGHTGREEN_EX} will pass in the universe!", end="\n")
-    #                     print()
-    #                     print(Fore.LIGHTCYAN_EX + f"so you'll Time Travel about {Fore.LIGHTBLUE_EX} {dilated_time - time:,.3f} {time_type_list[time_type]}" + Fore.RESET)             
-    #                 exit_first_loop = 1
-    #                 break
-    #         case "orbiting":
-    #             if bh_type == "schw":
-    #                 #calculating orbital parameters
-    #                 print()
-    #                 print(Fore.RED + "as a Rotating Object around a Non-Spinning Black Hole:" + Fore.RESET)
-    #                 print("========================================")
-    #                 if r_isco(a_star, "", gravitational_radius(bh_mass), "", False) <= distance:
-    #                     print(Fore.LIGHTBLUE_EX + "Safe Distance and Stable Orbit!" + Fore.RESET)
-    #                     print()
-    #                 elif photon_sphere_radius(a_star, gravitational_radius(bh_mass), False) <= distance < r_isco(a_star, "prograde", gravitational_radius(bh_mass), "", False):
-    #                     print(Fore.RED + "your'e between Photon Sphere and ISCO so: " + Fore.RESET)
-    #                     print(Fore.LIGHTGREEN_EX + "you must have: ")
-    #                     print()
-    #                 else:
-    #                     print(Fore.RED + "your'e Inside the Photon Sphere so: " + Fore.RESET)
-    #                     print(Fore.LIGHTGREEN_EX + "you must have: ")
-    #                     print()
-                    
-    #                 orbital_angular_velocity(bh_mass, 0, gravitational_radius(bh_mass), distance, "", True)
-    #                 orbital_period(orbital_angular_velocity(bh_mass, 0, gravitational_radius(bh_mass), distance, "", False), True)
-    #                 orbital_frequensy(orbital_angular_velocity(bh_mass, 0, gravitational_radius(bh_mass), distance, "", False), True)
-    #                 coordinate_orbital_velocity(orbital_angular_velocity(bh_mass, 0, gravitational_radius(bh_mass), distance, "", False), distance, True)
-    #                 local_orbital_velocity(a_star, event_horizon_radius(bh_type, bh_mass, 0, False)[1], orbital_angular_velocity(bh_mass, 0, gravitational_radius(bh_mass), distance, "",False), frame_dragging_angular_velocity(bh_mass, 0, distance, gravitational_radius(bh_mass), False), distance, gravitational_radius(bh_mass), True)
-
-    #                 if photon_sphere_radius(a_star, gravitational_radius(bh_mass), False) <= distance < r_isco(a_star, "prograde", gravitational_radius(bh_mass), "", False):
-    #                     print(Fore.LIGHTRED_EX + "which is Nearly Impossible!" + Fore.RESET)
-    #                 elif distance < photon_sphere_radius(a_star, gravitational_radius(bh_mass), False):
-    #                     print(Fore.LIGHTRED_EX + "then it's Absolutely Impossible!" + Fore.RESET)
-    #                 print()
-
-    #                 while True:                    
-    #                     time = input(Fore.LIGHTYELLOW_EX + "how long you want to orbit near it?\n"
-    #                     + Fore.LIGHTBLACK_EX + "use 's' as Seconds\n"
-    #                     "use 'm' as Minutes\n"
-    #                     "use 'h' as Hours\n"
-    #                     "use 'd' as Days\n"
-    #                     "use 'mn' as Months\n"
-    #                     "use 'y' as Years\n"
-    #                     "or enter without any to use 'h' as default\n"
-    #                     + Fore.RESET + "==============================\n"
-    #                     ">>>")
-    #                     for i in time:
-    #                         if i.isalpha():
-    #                             time_type = time_type + str(i) 
-    #                             time = time.replace(i, "")
-
-    #                     if time_type == "": time_type = "h"
-    #                     time = int(time)
-    #                     dilated_time = time_dilation(a_star, "orbiting", "", bh_mass, distance, time, "")
-    #                     if dilated_time == False:
-    #                         print(Fore.RED + "There is no stable orbit at this distance!" + Fore.RESET)
-    #                     else:
-    #                         print(Fore.LIGHTGREEN_EX + f"If you spend {Fore.LIGHTBLUE_EX} {time:,.3f} {time_type_list[time_type]} {Fore.LIGHTGREEN_EX} near this Black Hole while you're Orbiting, then about {Fore.LIGHTBLUE_EX} {dilated_time:,.3f} {time_type_list[time_type]} {Fore.LIGHTGREEN_EX} will pass in the universe!", end="\n")
-    #                         print()
-    #                         print(Fore.LIGHTCYAN_EX + f"so you'll Time Travel about {Fore.LIGHTBLUE_EX} {dilated_time - time:,.3f} {time_type_list[time_type]}"+ Fore.RESET)
-    #                     exit_first_loop = 1
-    #                     break
-    #             else:
-    #                 while True:
-    #                     print()
-    #                     direction = input(Fore.LIGHTYELLOW_EX + "Prograde or Retrograde? " + Fore.RESET).strip().lower()
-    #                     match direction:
-    #                         case "prograde":
-    #                             #calculating prograde orbital parameters
-    #                             print()
-    #                             print(Fore.RED + "as a Co_Rotating Object around a Spinning Black Hole:" + Fore.RESET)
-    #                             print("========================================")
-    #                             if r_isco(a_star, "prograde", gravitational_radius(bh_mass), "", False) <= distance and a_star != 1:
-    #                                 print(Fore.LIGHTBLUE_EX + "Safe Distance and Stable Orbit!" + Fore.RESET)
-    #                                 print()
-    #                             elif photon_sphere_radius(a_star, gravitational_radius(bh_mass), False)[0] < distance < r_isco(a_star, "prograde", gravitational_radius(bh_mass), "", False):
-    #                                 print(Fore.RED + "your'e between Co-Rotating Photon Sphere and ISCO so: " + Fore.RESET)
-    #                                 print(Fore.LIGHTGREEN_EX + "you must have: ")
-    #                                 print()
-    #                             else:
-    #                                 print(Fore.RED + "your'e Inside the Co-Rotating Photon Sphere so: " + Fore.RESET)
-    #                                 print(Fore.LIGHTGREEN_EX + "you must have: ")
-    #                                 print()
-                                    
-    #                             orbital_angular_velocity(bh_mass, a_star, gravitational_radius(bh_mass), distance, "prograde", True)
-    #                             orbital_period(orbital_angular_velocity(bh_mass, a_star, gravitational_radius(bh_mass), distance, "prograde", False), True)
-    #                             orbital_frequensy(orbital_angular_velocity(bh_mass, a_star, gravitational_radius(bh_mass), distance, "prograde", False), True)
-    #                             coordinate_orbital_velocity(orbital_angular_velocity(bh_mass, a_star, gravitational_radius(bh_mass), distance, "prograde", False), distance, True)
-    #                             local_orbital_velocity(a_star, event_horizon_radius(bh_type, bh_mass, a_star, False)[1], orbital_angular_velocity(bh_mass, a_star, gravitational_radius(bh_mass), distance, "prograde",False), frame_dragging_angular_velocity(bh_mass, a_star, distance, gravitational_radius(bh_mass), False), distance, gravitational_radius(bh_mass), True)
-
-    #                             if photon_sphere_radius(a_star, gravitational_radius(bh_mass), False)[0] <= distance < r_isco(a_star, "prograde", gravitational_radius(bh_mass), "", False):
-    #                                 print(Fore.LIGHTRED_EX + "which is Nearly Impossible!" + Fore.RESET)
-    #                             elif distance <= photon_sphere_radius(a_star, gravitational_radius(bh_mass), False)[0]:
-    #                                 print(Fore.LIGHTRED_EX + "then it's Absolutely Impossible!" + Fore.RESET)
-    #                             print()
-
-    #                             while True:                    
-    #                                 time = input(Fore.LIGHTYELLOW_EX + "how long you want to orbit prograde near it?\n"
-    #                                 + Fore.LIGHTBLACK_EX + "use 's' as Seconds\n"
-    #                                 "use 'm' as Minutes\n"
-    #                                 "use 'h' as Hours\n"
-    #                                 "use 'd' as Days\n"
-    #                                 "use 'mn' as Months\n"
-    #                                 "use 'y' as Years\n"
-    #                                 "or enter without any to use 'h' as default\n"
-    #                                 + Fore.RESET + "==============================\n"
-    #                                 ">>>")
-    #                                 #calculating time dilation for prograde orbit
-    #                                 for i in time:
-    #                                     if i.isalpha():
-    #                                         time_type = time_type + str(i)
-    #                                         time = time.replace(i, "")
-
-    #                                 if time_type == "": time_type = "h"
-    #                                 time = int(time)
-    #                                 dilated_time = time_dilation(a_star, "orbiting", "prograde", bh_mass, distance, time, 90)
-    #                                 if dilated_time == False:
-    #                                     print(Fore.RED + "There is no stable orbit at this distance!" + Fore.RESET)
-    #                                 else:
-    #                                     print(Fore.LIGHTGREEN_EX + f"If you spend {Fore.LIGHTBLUE_EX} {time:,.3f} {time_type_list[time_type]} {Fore.LIGHTGREEN_EX} near this Black Hole while you're Orbiting Prograde, then about {Fore.LIGHTBLUE_EX} {dilated_time:,.3f} {time_type_list[time_type]} {Fore.LIGHTGREEN_EX} will pass in the universe!", end="\n")
-    #                                     print(Fore.LIGHTCYAN_EX + f"so you'll Time Travel about {Fore.LIGHTBLUE_EX} {dilated_time - time:,.3f} {time_type_list[time_type]}"+ Fore.RESET)
-    #                                 exit_first_loop = 1
-    #                                 break
-    #                         case "retrograde":
-    #                             #calculating retrograde orbital parameters
-    #                             print()
-    #                             print(Fore.RED + "as a Counter_Rotating Object around a Spinning Black Hole:" + Fore.RESET)
-    #                             print("========================================")
-    #                             if r_isco(a_star, "retrograde", gravitational_radius(bh_mass), "", False) <= distance:
-    #                                 print(Fore.LIGHTBLUE_EX + "Safe Distance and Stable Orbit!" + Fore.RESET)
-    #                                 print()
-    #                             elif photon_sphere_radius(a_star, gravitational_radius(bh_mass), False)[1] < distance < r_isco(a_star, "retrograde", gravitational_radius(bh_mass), "", False):
-    #                                 print(Fore.RED + "your'e between Counter-Rotating Photon Sphere and ISCO so: " + Fore.RESET)
-    #                                 print(Fore.LIGHTGREEN_EX + "you must have: ")
-    #                                 print()
-    #                             else:
-    #                                 print(Fore.RED + "your'e Inside the Counter-Rotating Photon Sphere so: " + Fore.RESET)
-    #                                 print(Fore.LIGHTGREEN_EX + "you must have: ")
-    #                                 print()
-
-    #                             orbital_angular_velocity(bh_mass, a_star, gravitational_radius(bh_mass), distance, "retrograde", True)
-    #                             orbital_period(orbital_angular_velocity(bh_mass, a_star, gravitational_radius(bh_mass), distance, "retrograde", False), True)
-    #                             orbital_frequensy(orbital_angular_velocity(bh_mass, a_star, gravitational_radius(bh_mass), distance, "retrograde", False), True)
-    #                             coordinate_orbital_velocity(orbital_angular_velocity(bh_mass, a_star, gravitational_radius(bh_mass), distance, "retrograde", False), distance, True)
-    #                             local_orbital_velocity(a_star, event_horizon_radius(bh_type, bh_mass, a_star, False)[1], orbital_angular_velocity(bh_mass, a_star, gravitational_radius(bh_mass), distance, "retrograde",False), frame_dragging_angular_velocity(bh_mass, a_star, distance, gravitational_radius(bh_mass), False), distance, gravitational_radius(bh_mass), True)
-
-                                
-    #                             if photon_sphere_radius(a_star, gravitational_radius(bh_mass), False)[1] <= distance < r_isco(a_star, "retrograde", gravitational_radius(bh_mass), "", False):
-    #                                 print(Fore.LIGHTRED_EX + "which is Nearly Impossible!" + Fore.RESET)
-    #                             elif distance < photon_sphere_radius(a_star, gravitational_radius(bh_mass), False)[1]:
-    #                                 print(Fore.LIGHTRED_EX + "then it's Absolutely Impossible!" + Fore.RESET)
-    #                             print()
-
-    #                             while True:                    
-    #                                 time = input(Fore.LIGHTYELLOW_EX + "how long you want to orbit retrograde near it?\n"
-    #                                 + Fore.LIGHTBLACK_EX + "use 's' as Seconds\n"
-    #                                 "use 'm' as Minutes\n"
-    #                                 "use 'h' as Hours\n"
-    #                                 "use 'd' as Days\n"
-    #                                 "use 'mn' as Months\n"
-    #                                 "use 'y' as Years\n"
-    #                                 "or enter without any to use 'h' as default\n"
-    #                                 + Fore.RESET + "==============================\n"
-    #                                 ">>>")
-    #                                 #calculating time dilation for retrograde orbit
-    #                                 for i in time:
-    #                                     if i.isalpha():
-    #                                         time_type = time_type + str(i)
-    #                                         time = time.replace(i, "")
-
-    #                                 if time_type == "": time_type = "h"
-    #                                 time = int(time)
-    #                                 dilated_time = time_dilation(a_star, "orbiting", "retrograde", bh_mass, distance, time, 90)
-    #                                 if dilated_time == False:
-    #                                     print(Fore.RED + "There is no stable orbit at this distance!"+ Fore.RESET)
-    #                                 else:
-    #                                     print(Fore.LIGHTGREEN_EX + f"If you spend {Fore.LIGHTBLUE_EX} {time:,.3f} {time_type_list[time_type]} {Fore.LIGHTGREEN_EX} near this Black Hole while you're Orbiting Retrograde, then about {Fore.LIGHTBLUE_EX} {dilated_time:,.3f} {time_type_list[time_type]} {Fore.LIGHTGREEN_EX} will pass in the universe!", end="\n")
-    #                                     print()
-    #                                     print(Fore.LIGHTCYAN_EX + f"so you'll Time Travel about {Fore.LIGHTBLUE_EX} {dilated_time - time:,.3f} {time_type_list[time_type]}"+ Fore.RESET)
-    #                                 exit_first_loop = 1
-    #                                 break
-    #                         case _:
-    #                             print(Fore.RED + "must be prograde or retrograde!" + Fore.RESET)
-    #                             continue
-    #                     if exit_first_loop == 1:
-    #                         break
-    #         case _:
-    #             print(Fore.RED + "must be stationary or orbiting" + Fore.RESET)
-    #             continue
-    #     if exit_first_loop == 1:
-    #         break
-
 #getting and checking the black hole's 3 first important parameters
-def type_check(bh_type):
+def type_check(bh_type) -> bool | str:
     """
     Validates and Normalizes the black hole type.
 
     Args:
         bh_type (str): The black hole type. Accepts 'schw' or '1'
-                       for a Schwarzschild black hole, and 'kerr'
-                       or '2' for a Kerr black hole.
+                        for a Schwarzschild black hole,
+                        and 'kerr' or '2' for a Kerr black hole.
 
     Returns:
-        str: 'schw' if the input represents a Schwarzschild black hole.
-             'kerr' if the input represents a Kerr black hole.
+        str: 'schw' if the input represents a Schwarzschild black hole
+            or 'kerr' if the input represents a Kerr black hole.
         bool: False if the input is invalid.
     """
     bh_type = bh_type.lower().strip()
@@ -402,13 +180,13 @@ def type_check(bh_type):
     if not bh_type in ["schw", "1", "kerr", "2"]:
         print(f"{Fore.LIGHTCYAN_EX} type_check says:{Fore.LIGHTRED_EX} Incorrect bh_type! must be 'schw | 1' or 'kerr | 2' !")
         print()
-        return False
     elif bh_type in ["schw", "1"]:
         return "schw"
     elif bh_type in ["kerr", "2"]:
         return "kerr"
+    return False
 
-def spin_parser(a_star):
+def spin_parser(a_star) -> tuple[None | bool | float, None | bool | float]:
     """
     Validates, parses, and converts the black hole's spin input.
 
@@ -423,16 +201,20 @@ def spin_parser(a_star):
         tuple: A tuple containing:
             float: The dimensionless spin parameter.
             float: The corresponding physical speed in m/s.
-        tuple: (None, None) if the input represents a non-spinning black hole.
-        tuple: (False, None) if the input is invalid or outside the
-               allowed scientific range.
+
+        tuple: A tuple contaning:
+            (None, None) if the input represents a non-spinning black hole.
+
+        tuple: A tuple contaning:
+            (False, None) if the input is invalid or outside the
+            allowed scientific range.
     """
     a_star = a_star.lower()
     unit = ""
     velocity = 0
 
     #zeros
-    if re.fullmatch(r"[^1-9ckms/]*", a_star):
+    if re.fullmatch(r"[^1-9c]*", a_star):
         print(Fore.LIGHTGREEN_EX + "by setting the Spin Parameter as Zero, you actually chose a Non_Spinning Black Hole!" + Fore.RESET)
         print()
         return None, None
@@ -467,8 +249,8 @@ def spin_parser(a_star):
             print()
             return False, None
 
-    #if dot (exists or not) and c exists
-    elif (matches := re.search(r"\.*", a_star)) and re.search(r"c", a_star):
+    #if dot (exists or not) and c (exists or not)
+    elif (matches := re.search(r"\.*", a_star)) and re.search(r"c+", a_star):
 
         #remove all possible dots after the first one
         a_star = a_star[:a_star.find(".") + 1] + (a_star[a_star.find(".") + 1:].replace(".", ""))
@@ -491,10 +273,10 @@ def spin_parser(a_star):
                 #convert a_star to a float number    
                 a_star = float(a_star)
 
-                #speed calculations
-                velocity = a_star * c
-                a_star = (2 * a_star) / (1 + a_star**2)
-                return a_star, velocity
+            #speed calculations
+            velocity = a_star * c
+            a_star = (2 * a_star) / (1 + a_star**2)
+            return a_star, velocity
         else:
             print(
                 f"{Fore.LIGHTCYAN_EX} spin parser says:"
@@ -554,16 +336,20 @@ def spin_parser(a_star):
                 )
                 print()
                 return False, None
-        
+        elif matches := re.search(r"(1+)", a_star):
+            if (a_star := int(matches.group(0))) == 1:
+            #speed calculations
+                velocity = c
+                return a_star, velocity
         else:
             print(
                 f"{Fore.LIGHTCYAN_EX} spin parser says:"
                 f"{Fore.LIGHTRED_EX} Incorrect spin! unit must be either 'km/s' | 'kms' | 'm/s' | 'ms' | 'c'!"
             )
             print()
-            return False, None
+        return False, None
 
-def mass_parser(bh_mass):
+def mass_parser(bh_mass) -> tuple[bool | float | int, None | int]:
     """
     Validates, parses, and converts the black hole's mass.
 
@@ -576,7 +362,9 @@ def mass_parser(bh_mass):
         tuple: A tuple containing:
             float: Mass in solar masses.
             int: Mass in kilograms.
-        tuple: (False, None) if the input is empty, contains invalid
+
+        tuple: A tuple containig:
+            (False, None) if the input is empty, contains invalid
             characters, has an unsupported unit, or represents zero mass.
     """
     if bh_mass != "":
@@ -623,7 +411,7 @@ def mass_parser(bh_mass):
         return False, None
     
 #selecting which part of the black hole to show
-def select_bh_info(bh_type):
+def select_bh_info(bh_type) -> tuple[bool, bool, bool, bool, bool]:
     """
     Collects the user's selections of black hole structures and validates them.
 
@@ -704,9 +492,6 @@ def select_bh_info(bh_type):
                     else:
                         outer_ergosphere = False
                     break
-
-            #returning results for schw black hole
-            return singularity, inner_ergosphere, inner_event_horizon, outer_event_horizon, outer_ergosphere
         
         case "kerr" | "2":
             #singularity
@@ -804,39 +589,29 @@ def select_bh_info(bh_type):
                         outer_ergosphere = False
                     break
 
-            #returning results for schw black hole
-            return singularity, inner_ergosphere, inner_event_horizon, outer_event_horizon, outer_ergosphere
+    #returning results for black hole
+    return singularity, inner_ergosphere, inner_event_horizon, outer_event_horizon, outer_ergosphere
         
-def black_hole_info_print(bh_type, bh_mass, a_star, singularity, inner_ergosphere, inner_horizon, outer_horizon, outer_ergosphere):
+def black_hole_info_print(bh_type, bh_mass, a_star, singularity, inner_ergosphere, inner_horizon, outer_horizon, outer_ergosphere) -> None:
     """
     Receives the black hole basic information (type, mass, and dimensionless spin parameter)
-    and 5 Boolean flags returned by the function 'select_bh_info()'
+    and 5 additional boolean flags returned by the function 'select_bh_info()'
     and prints the black hole's statistics selected by the user.
 
     Args:
         bh_type (str): The pre-validated black hole type. Accepts 'schw'
                 for a Schwarzschild black hole, and 'kerr' for a Kerr black hole.
-
         bh_mass (int): The pre-validated black hole's mass in kilograms.
-
         a_star (float): The pre-validated black hole's dimensionless spin parameter.
-
         singularity (bool): Indicates whether the black hole's singularity is selected for display.
-
         inner_ergosphere (bool): Indicates whether the black hole's inner ergosphere is selected for display.
-
         inner_horizon (bool): Indicates whether the black hole's inner event horizon is selected for display.
-
         outer_horizon (bool): Indicates whether the black hole's outer event horizon is selected for display.
-
         outer_ergosphere (bool): Indicates whether the black hole's outer ergosphere is selected for display.
 
     Returns:
-            None
-
-    Output:
-            Prints the black hole's statistics, including its basic
-            properties and the selected structures.
+        None: This function prints the black hole's statistics, including its basic
+              properties and the selected structures. It does not return a value
     """
     print()
     print(Fore.BLUE + "==================================================" + Fore.RESET)
@@ -858,15 +633,15 @@ def black_hole_info_print(bh_type, bh_mass, a_star, singularity, inner_ergospher
             statistics("Black Hole Velocity at the Equator", "0")
 
             #printing in solar mass
-            print(Fore.LIGHTGREEN_EX + f"Solar Mass: {Fore.RESET} {mass_parser(bh_mass)[0]:,} Solar Masses!", end="\n")
-            statistics("Solar Mass", f"{mass_parser(bh_mass)[0]:,} Solar Masses!")
+            print(Fore.LIGHTGREEN_EX + f"Solar Mass: {Fore.RESET} {bh_mass/SUN:,} Solar Masses!", end="\n")
+            statistics("Solar Mass", f"{bh_mass/SUN:,} Solar Masses!")
 
-            if mass_parser(bh_mass)[0] < 1:
+            if (bh_mass/SUN) < 1:
                 print(Fore.LIGHTBLACK_EX + f"Less than one Solar Mass!" + Fore.RESET)
                 statistics("Solar Mass in Words", "Less than one Solar Mass!")
             else:
-                print(Fore.LIGHTBLACK_EX + f"{NumberLex.mag_caller(str(mass_parser(bh_mass)[0]))} Solar Masses!" + Fore.RESET)
-                statistics("Solar Mass in Words", f"{NumberLex.mag_caller(str(mass_parser(bh_mass)[0]))} Solar Masses!")
+                print(Fore.LIGHTBLACK_EX + f"{NumberLex.mag_caller(str(int(bh_mass/SUN)))} Solar Masses!" + Fore.RESET)
+                statistics("Solar Mass in Words", f"{NumberLex.mag_caller(str(int(bh_mass/SUN)))} Solar Masses!")
 
             #printing in kilograms
             print(Fore.LIGHTGREEN_EX + f"SI Mass{Fore.RESET} {bh_mass:,} KG!", end="\n")
@@ -907,14 +682,14 @@ def black_hole_info_print(bh_type, bh_mass, a_star, singularity, inner_ergospher
             statistics("Black Hole Velocity at the Equator", f"{speed_unit_manager(velocity)}")
 
             #printing in solar mass
-            print(Fore.LIGHTGREEN_EX + f"Solar Mass: {Fore.RESET} {mass_parser(bh_mass)[0]:,} Solar Masses!", end="\n")
-            statistics("Solar Mass", f"{mass_parser(bh_mass)[0]:,} Solar Masses!")
-            if mass_parser(bh_mass)[0] < 1:
+            print(Fore.LIGHTGREEN_EX + f"Solar Mass: {Fore.RESET} {bh_mass/SUN:,} Solar Masses!", end="\n")
+            statistics("Solar Mass", f"{bh_mass/SUN:,} Solar Masses!")
+            if (bh_mass/SUN) < 1:
                 print(Fore.LIGHTBLACK_EX + f"Less than one Solar Mass!" + Fore.RESET)
                 statistics("Solar Mass in Words", "Less than one Solar Mass!")
             else:
-                print(Fore.LIGHTBLACK_EX + f"{NumberLex.mag_caller(str(mass_parser(bh_mass)[0]))} Solar Masses!" + Fore.RESET)
-                statistics("Solar Mass in Words", f"{NumberLex.mag_caller(str(mass_parser(bh_mass)[0]))} Solar Masses!")
+                print(Fore.LIGHTBLACK_EX + f"{NumberLex.mag_caller(str(int(bh_mass/SUN)))} Solar Masses!" + Fore.RESET)
+                statistics("Solar Mass in Words", f"{NumberLex.mag_caller(str(int(bh_mass/SUN)))} Solar Masses!")
 
             #printing in kilograms
             print(Fore.LIGHTGREEN_EX + f"SI Mass: {Fore.RESET} {bh_mass:,} KG!", end="\n")
@@ -974,32 +749,25 @@ def black_hole_info_print(bh_type, bh_mass, a_star, singularity, inner_ergospher
     print(Fore.BLUE + "==================================================" + Fore.RESET)
     print()
 
-def black_hole_construct(bh_type, bh_mass, a_star, singularity, inner_ergosphere, inner_horizon, outer_horizon, outer_ergosphere):
+def black_hole_construct(bh_type, bh_mass, a_star, singularity, inner_ergosphere, inner_horizon, outer_horizon, outer_ergosphere) -> None:
     """
     Receives the black hole basic information (type, mass, and dimensionless spin parameter)
-    and 5 Boolean flags returned by the function 'select_bh_info()'
+    and 5 additional boolean flags returned by the function 'select_bh_info()'
     and constructs the black hole's structures selected by the user by calling the corresponding constructor functions.
 
     Args:
         bh_type (str): The pre-validated black hole type. Accepts 'schw'
                 for a Schwarzschild black hole, and 'kerr' for a Kerr black hole.
-
         bh_mass (int): The pre-validated black hole's mass in kilograms.
-
         a_star (float): The pre-validated black hole's dimensionless spin parameter.
-
         singularity (bool): Indicates whether the black hole's singularity is selected for draw.
-
         inner_ergosphere (bool): Indicates whether the black hole's inner ergosphere is selected for draw.
-
         inner_horizon (bool): Indicates whether the black hole's inner event horizon is selected for draw.
-
         outer_horizon (bool): Indicates whether the black hole's outer event horizon is selected for draw.
-
         outer_ergosphere (bool): Indicates whether the black hole's outer ergosphere is selected for draw.
 
     Returns:
-        None
+        None: This function does not return a value.
     """
     match bh_type:
         case "schw" | "1":
@@ -1033,7 +801,7 @@ def black_hole_construct(bh_type, bh_mass, a_star, singularity, inner_ergosphere
                 outer_ergosphere_draw(bh_type, bh_mass, a_star)
 
 #selecting the type of space-time to show
-def select_space_time_type(bh_type):
+def select_space_time_type(bh_type) -> tuple[str | bool, bool, bool, bool]:
     """
     Collects and validates the user's selections for space-time visualization,
     including its dimensions, flatness, curvature, and twisting (for kerr black holes).
@@ -1043,18 +811,18 @@ def select_space_time_type(bh_type):
                     Determines whether the twisting option is presented to the user
 
     Returns:
-            tuple: A tuple containing 4 values
-                str or bool: The selected space-time dimension ('2D' or '3D'),
+        tuple: A tuple containing 4 values:
+            str or bool: The selected space-time dimension ('2D' or '3D'),
                 or False if space-time visualization is disabled.
             bool: Indicates whether flat space-time is selected.
             bool: Indicates whether curved space-time is selected.
             bool: Indicates whether twisted space-time is selected.
     """
     exit_first_loop = 0
-    dimension, flat_st, bent_st, twisted_st = [False] * 4
+    dimension, flat_st, bent_st, twisted_st = (False,) * 4
 
     print(Fore.LIGHTYELLOW_EX + "Now Choose which type of space-time you want to see!\n"
-    + Fore.LIGHTBLACK_EX + "Enter 1 to show and 0 to not show." + Fore.RESET)
+    + Fore.LIGHTBLACK_EX + "Enter 1|2 to show and 0 to not show." + Fore.RESET)
     print(Fore.LIGHTYELLOW_EX + "==================================================" + Fore.RESET)
     print()
 
@@ -1080,7 +848,7 @@ def select_space_time_type(bh_type):
             print()
             match dimension:
                 case "0":
-                    return [False] * 4
+                    return False, False, False, False
                 case "1":
                     dimension = "2D"
                 case "2":
@@ -1154,9 +922,25 @@ def select_space_time_type(bh_type):
 
     return dimension, flat_st, bent_st, twisted_st
 
-def space_time_construct(bh_type, bh_mass, a_star, dimension, flat_st, bent_st, twisted_st, event_horizon_radius):
+def space_time_construct(bh_type, bh_mass, a_star, dimension, flat_st, bent_st, twisted_st, event_horizon_radius) -> None:
     """
+    Constructs the selected space-time geometry and applies the corresponding
+    transformations based on the options returned by 'select_space_time_type()'.
 
+    Args:
+        bh_type (str): The pre-validated black hole type. Accepts 'schw'
+                for a Schwarzschild black hole, and 'kerr' for a Kerr black hole.
+        bh_mass (int): The pre-validated black hole's mass in kilograms.
+        a_star (float): The pre-validated black hole's dimensionless spin parameter.
+        dimension (str): The dimension type used to construct the space-time.
+        flat_st (bool): Determines whether flat space-time should be constructed.
+        bent_st (bool): Determines whether the space-time should be bent.
+        twisted_st (bool): Determines whether the space-time should be twisted.
+            This option is applicable to Kerr black holes.
+        event_horizon_radius (float): The radius of the black hole's event horizon.
+
+    Returns:
+        None: This functiondoes not return a value.
     """
     #flat space-time
     if flat_st == True:
@@ -1167,14 +951,50 @@ def space_time_construct(bh_type, bh_mass, a_star, dimension, flat_st, bent_st, 
         bent_space_time = bend_space_time(*space_time, dimension, event_horizon_radius)
 
     #twisted space-time
-    if (bh_type == "kerr" or bh_type == "2") and (twisted_st == True):
+    if bh_type in ["kerr", "2"] and (twisted_st == True):
         if bent_st == True:
-            twisted_space_time = twist_space_time(bh_mass, a_star, *bent_space_time, dimension, event_horizon_radius)
+            twist_space_time(bh_mass, a_star, *bent_space_time, dimension, event_horizon_radius)
         else:
-            twisted_space_time = twist_space_time(bh_mass, a_star, *space_time, dimension, event_horizon_radius)
+            twist_space_time(bh_mass, a_star, *space_time, dimension, event_horizon_radius)
 
 #selecting photon orbitals to show
-def select_photon_orbitals(bh_type):
+def select_photon_orbitals(bh_type) -> tuple[bool, int, int, bool, int, bool, bool, int, int, bool, int, bool]:
+    """
+    Collects the user's selections of black hole's photon sphere type and validates them.
+
+    Args:
+        bh_type (str): Gets The validated black hole type ('schw' or 'kerr').
+                       Determines which photon orbital structures are
+                       presented to the user for selection.
+    
+    Returns:
+            tuple: A tuple containing 12 values:
+                bool: Indicates whether a single photon ring is selected
+                    (or a single co-rotating photon ring for Kerr black holes).
+                int: The polar angle of the selected photon ring
+                    (when a single photon ring is selected).
+                int: The azimuthal angle of the selected photon ring
+                    (when a single photon ring is selected).
+                bool: Indicates whether multiple photon rings is selected
+                    (or multiple co-rotating photon rings for Kerr black holes).
+                int: The count of photon rings
+                    (or co-rotating photon rings for Kerr black holes)
+                    when multiple photon rings is selected.
+                bool: Indicates whether the photon sphere is selected
+                    (or the co-rotating photon sphere for Kerr black holes).
+                bool: Indicates whether a counter-rotating photon ring is selected
+                    (for Kerr black holes).
+                int: The polar angle of the counter-rotating photon ring
+                    (when a single counter-rotating photon ring is selected).
+                int: The azimuthal angle of the counter-rotating photon ring
+                    (when a single counter-rotating photon ring is selected).
+                bool: Indicates whether multiple counter-rotating photon rings
+                    is selected (for Kerr black holes).
+                int: The number of counter-rotating photon rings
+                    (when multiple counter-rotating photon rings are selected).
+                bool: Indicates whether the counter-rotating photon sphere
+                    is selected (for Kerr black holes).
+    """
     exit_first_loop = 0
     co_photon_ring, co_photon_multiple_rings, co_photon_sphere, counter_photon_ring, counter_photon_multiple_rings, counter_photon_sphere = [False] * 6
     co_photon_ring_polar_angle, co_photon_ring_azimuthal_angle, co_photon_multiple_rings_count, counter_photon_ring_polar_angle, counter_photon_ring_azimuthal_angle, counter_photon_multiple_rings_count = [0] * 6
@@ -1542,7 +1362,47 @@ def select_photon_orbitals(bh_type):
         counter_photon_sphere
     )
 
-def photon_orbitals_info_print(bh_type, bh_mass, a_star, co_photon_ring, co_photon_ring_polar_angle, co_photon_multiple_rings, co_photon_multiple_rings_count, co_photon_sphere, counter_photon_ring, counter_photon_ring_polar_angle, counter_photon_multiple_rings, counter_photon_multiple_rings_count, counter_photon_sphere):
+def photon_orbitals_info_print(bh_type, bh_mass, a_star, co_photon_ring, co_photon_ring_polar_angle, co_photon_multiple_rings, co_photon_multiple_rings_count, co_photon_sphere, counter_photon_ring, counter_photon_ring_polar_angle, counter_photon_multiple_rings, counter_photon_multiple_rings_count, counter_photon_sphere) -> None:
+    """
+    Receives the black hole basic information (type, mass, and dimensionless spin parameter)
+    and 10 additional flags returned by the function 'select_photon_orbitals()'
+    and prints information about the selected photon orbital structures of a black hole.
+
+    Args:
+        bh_type (str): The black hole type ('schw' or 'kerr').
+                       Determines which photon orbital structures are printed.
+        bh_mass (int): The pre-validated black hole's mass in kilograms.
+        a_star (float): The pre-validated black hole's dimensionless spin parameter.
+        co_photon_ring (bool): Indicates whether the single photon ring
+                               (or co-rotating photon ring for Kerr black holes)
+                               is selected.
+        co_photon_ring_polar_angle (int): The polar angle of the single photon ring
+                                        (co-rotating photon ring for kerr black holes),
+                                        in degrees.
+        co_photon_multiple_rings (bool): Indicates whether multiple photon rings
+                                         (or multiple co-rotating photon rings
+                                         for Kerr black holes) is selected.
+        co_photon_multiple_rings_count (int): The count of the photon rings
+                                              (or co-rotating photon rings
+                                              for Kerr black holes) if the multiple rings is selected.
+        co_photon_sphere (bool): Indicates whether the photon sphere
+                                 (or co-rotating photon sphere for Kerr black holes)
+                                 is selected.
+        counter_photon_ring (bool): Indicates whether the single counter-rotating photon ring
+                                    is selected (for kerr black holes).
+        counter_photon_ring_polar_angle (int): The polar angle of the co-rotating photon ring, in degrees
+                                            (for kerr black holes)
+        counter_photon_multiple_rings (bool): Indicates whether multiple counter-rotating photon rings
+                                            is selected (for kerr black holes).
+        counter_photon_multiple_rings_count (int): The count of the counter-rotating photon rings
+                                                if the multiple rings is selected (for kerr black holes).
+        counter_photon_sphere (bool): Indicates whether the counter-rotating
+                                      photon sphere is selected
+                                      (for Kerr black hole).
+
+    Returns:
+        None: This function does not return a value.
+    """
     if any([co_photon_ring, co_photon_multiple_rings, co_photon_sphere, counter_photon_ring, counter_photon_multiple_rings, counter_photon_sphere]):
         print()
         print(Fore.BLUE + "==================================================" + Fore.RESET)
@@ -1630,7 +1490,51 @@ def photon_orbitals_info_print(bh_type, bh_mass, a_star, co_photon_ring, co_phot
                     photon_sphere_radius(bh_type, bh_mass, a_star, "retrograde", np.radians(angle), True)
                     angle += additional_angle
 
-def photon_orbitals_construct(bh_type, bh_mass, a_star, co_photon_ring, co_photon_ring_polar_angle, co_photon_ring_azimuthal_angle, co_photon_multiple_rings, co_photon_multiple_rings_count, co_photon_sphere, counter_photon_ring, counter_photon_ring_polar_angle, counter_photon_ring_azimuthal_angle, counter_photon_multiple_rings, counter_photon_multiple_rings_count, counter_photon_sphere):
+def photon_orbitals_construct(bh_type, bh_mass, a_star, co_photon_ring, co_photon_ring_polar_angle, co_photon_ring_azimuthal_angle, co_photon_multiple_rings, co_photon_multiple_rings_count, co_photon_sphere, counter_photon_ring, counter_photon_ring_polar_angle, counter_photon_ring_azimuthal_angle, counter_photon_multiple_rings, counter_photon_multiple_rings_count, counter_photon_sphere) -> None:
+    """
+    Receives the black hole's basic information (type, mass, and dimensionless spin parameter)
+    and 12 additional flags returned by the function 'select_photon_orbitals()',
+    then constructs and draws the selected photon orbital structures.
+
+    Args:
+        bh_type (str): The black hole type ('schw' or 'kerr').
+                       Determines which photon orbital structures are constructed.
+        bh_mass (int): The pre-validated black hole's mass in kilograms.
+        a_star (float): The pre-validated black hole's dimensionless spin parameter.
+        co_photon_ring (bool): Indicates whether the single photon ring
+                               (or co-rotating photon ring for Kerr black holes)
+                               is selected to draw.
+        co_photon_ring_polar_angle (int): The polar angle of the single photon ring
+                                        (co-rotating photon ring for kerr black holes),
+                                        in degrees.
+        co_photon_ring_azimuthal_angle (int): The azimuthal angle of the single photon ring
+                                        (co-rotating photon ring for kerr black holes),
+                                        in degrees.
+        co_photon_multiple_rings (bool): Indicates whether multiple photon rings
+                                         (or multiple co-rotating photon rings
+                                         for Kerr black holes) is selected to draw.
+        co_photon_multiple_rings_count (int): The count of the photon rings
+                                              (or co-rotating photon rings
+                                              for Kerr black holes) if the multiple rings is selected to draw.
+        co_photon_sphere (bool): Indicates whether the photon sphere
+                                 (or co-rotating photon sphere for Kerr black holes)
+                                 is selected to draw.
+        counter_photon_ring (bool): Indicates whether the single counter-rotating photon ring
+                                    is selected (for kerr black holes).
+        counter_photon_ring_polar_angle (int): The polar angle of the co-rotating photon ring, in degrees
+                                            (for kerr black holes)
+        counter_photon_ring_azimuthal_angle (int): The azimuthal angle of the counter-rotating photon ring, in degrees
+                                            (for kerr black holes)
+        counter_photon_multiple_rings (bool): Indicates whether multiple counter-rotating photon rings
+                                            is selected to draw (for kerr black holes).
+        counter_photon_multiple_rings_count (int): The count of the counter-rotating photon rings
+                                                if the multiple rings is selected to draw (for kerr black holes).
+        counter_photon_sphere (bool): Indicates whether the counter-rotating
+                                      photon sphere is selected to draw
+                                      (for Kerr black hole).
+    Returns:
+        None: This function does not return a value.
+    """
     match bh_type:
         case "schw" | "1":
             #single photon ring
@@ -1684,7 +1588,43 @@ def photon_orbitals_construct(bh_type, bh_mass, a_star, co_photon_ring, co_photo
                 photon_sphere_draw(bh_type, bh_mass, a_star, "retrograde")
 
 #selecting ISCO orbitals to show
-def select_isco_orbitals(bh_type):
+def select_isco_orbitals(bh_type) -> tuple[bool, int, int, bool, int, bool, bool, int, int, bool, int, bool]:
+    """
+    Collects the user's selections of black hole's ISCO sphere type and validates them.
+
+    Args:
+        bh_type (str): Gets The validated black hole type ('schw' or 'kerr').
+                       Determines which ISCO orbital structures are
+                       presented to the user for selection.
+    
+    Returns:
+            tuple: A tuple containing 12 values:
+                bool: Indicates whether a single ISCO ring is selected
+                    (or a single co-rotating ISCO ring for Kerr black holes).
+                int: The polar angle of the selected ISCO ring
+                    (when a single ISCO ring is selected).
+                int: The azimuthal angle of the selected ISCO ring
+                    (when a single ISCO ring is selected).
+                bool: Indicates whether multiple ISCO rings is selected
+                    (or multiple co-rotating ISCO rings for Kerr black holes).
+                int: The count of ISCO rings
+                    (or co-rotating ISCO rings for Kerr black holes)
+                    when multiple ISCO rings are selected.
+                bool: Indicates whether the ISCO sphere is selected
+                    (or the co-rotating ISCO sphere for Kerr black holes).
+                bool: Indicates whether a counter-rotating ISCO ring is selected
+                    (for Kerr black holes).
+                int: The polar angle of the counter-rotating ISCO ring
+                    (when a single counter-rotating ISCO ring is selected).
+                int: The azimuthal angle of the counter-rotating ISCO ring
+                    (when a single counter-rotating ISCO ring is selected).
+                bool: Indicates whether multiple counter-rotating ISCO rings
+                    is selected (for Kerr black holes).
+                int: The number of counter-rotating ISCO rings
+                    (when multiple counter-rotating ISCO rings is selected).
+                bool: Indicates whether the counter-rotating ISCO sphere
+                    is selected (for Kerr black holes).
+    """
     exit_first_loop = 0
     co_isco_ring, co_isco_multiple_rings, co_isco_sphere, counter_isco_ring, counter_isco_multiple_rings, counter_isco_sphere = [False] * 6
     co_isco_ring_polar_angle, co_isco_ring_azimuthal_angle, co_isco_multiple_rings_count, counter_isco_ring_polar_angle, counter_isco_ring_azimuthal_angle, counter_isco_multiple_rings_count = [0] * 6
@@ -2053,7 +1993,47 @@ def select_isco_orbitals(bh_type):
         counter_isco_sphere
     )    
 
-def isco_orbitals_info_print(bh_type, bh_mass, a_star, co_isco_ring, co_isco_ring_polar_angle, co_isco_multiple_rings, co_isco_multiple_rings_count, co_isco_sphere, counter_isco_ring, counter_isco_ring_polar_angle, counter_isco_multiple_rings, counter_isco_multiple_rings_count, counter_isco_sphere):
+def isco_orbitals_info_print(bh_type, bh_mass, a_star, co_isco_ring, co_isco_ring_polar_angle, co_isco_multiple_rings, co_isco_multiple_rings_count, co_isco_sphere, counter_isco_ring, counter_isco_ring_polar_angle, counter_isco_multiple_rings, counter_isco_multiple_rings_count, counter_isco_sphere) -> None:
+    """
+    Receives the black hole basic information (type, mass, and dimensionless spin parameter)
+    and 10 additional flags returned by the function 'select_isco_orbitals()'
+    and prints information about the selected ISCO orbital structures of a black hole.
+
+    Args:
+        bh_type (str): The black hole type ('schw' or 'kerr').
+                       Determines which ISCO orbital structures are printed.
+        bh_mass (int): The pre-validated black hole's mass in kilograms.
+        a_star (float): The pre-validated black hole's dimensionless spin parameter.
+        co_ISCO_ring (bool): Indicates whether the single ISCO ring
+                               (or co-rotating ISCO ring for Kerr black holes)
+                               is selected.
+        co_ISCO_ring_polar_angle (int): The polar angle of the single ISCO ring
+                                        (co-rotating ISCO ring for kerr black holes),
+                                        in degrees.
+        co_ISCO_multiple_rings (bool): Indicates whether multiple ISCO rings
+                                         (or multiple co-rotating ISCO rings
+                                         for Kerr black holes) is selected.
+        co_ISCO_multiple_rings_count (int): The count of the ISCO rings
+                                              (or co-rotating ISCO rings
+                                              for Kerr black holes) if the multiple rings is selected.
+        co_ISCO_sphere (bool): Indicates whether the ISCO sphere
+                                 (or co-rotating ISCO sphere for Kerr black holes)
+                                 is selected.
+        counter_ISCO_ring (bool): Indicates whether the single counter-rotating ISCO ring
+                                    is selected (for kerr black holes).
+        counter_ISCO_ring_polar_angle (int): The polar angle of the co-rotating ISCO ring, in degrees
+                                            (for kerr black holes)
+        counter_ISCO_multiple_rings (bool): Indicates whether multiple counter-rotating ISCO rings
+                                            is selected (for kerr black holes).
+        counter_ISCO_multiple_rings_count (int): The count of the counter-rotating ISCO rings
+                                                if the multiple rings is selected (for kerr black holes).
+        counter_ISCO_sphere (bool): Indicates whether the counter-rotating
+                                      ISCO sphere is selected
+                                      (for Kerr black hole).
+
+    Returns:
+        None: This function does not return a value.
+    """
     if any([co_isco_ring, co_isco_multiple_rings, co_isco_sphere, counter_isco_ring, counter_isco_multiple_rings, counter_isco_sphere]):
         print()
         print(Fore.BLUE + "==================================================" + Fore.RESET)
@@ -2141,7 +2121,51 @@ def isco_orbitals_info_print(bh_type, bh_mass, a_star, co_isco_ring, co_isco_rin
                     isco_sphere_radius(bh_type, bh_mass, a_star, "retrograde", np.radians(angle), True)
                     angle += additional_angle
 
-def isco_orbitals_construct(bh_type, bh_mass, a_star, co_isco_ring, co_isco_ring_polar_angle, co_isco_ring_azimuthal_angle, co_isco_multiple_rings, co_isco_multiple_rings_count, co_isco_sphere, counter_isco_ring, counter_isco_ring_polar_angle, counter_isco_ring_azimuthal_angle, counter_isco_multiple_rings, counter_isco_multiple_rings_count, counter_isco_sphere):
+def isco_orbitals_construct(bh_type, bh_mass, a_star, co_isco_ring, co_isco_ring_polar_angle, co_isco_ring_azimuthal_angle, co_isco_multiple_rings, co_isco_multiple_rings_count, co_isco_sphere, counter_isco_ring, counter_isco_ring_polar_angle, counter_isco_ring_azimuthal_angle, counter_isco_multiple_rings, counter_isco_multiple_rings_count, counter_isco_sphere) -> None:
+    """
+    Receives the black hole's basic information (type, mass, and dimensionless spin parameter)
+    and 12 additional flags returned by the function 'select_isco_orbitals()',
+    then constructs and draws the selected ISCO orbital structures.
+
+    Args:
+        bh_type (str): The black hole type ('schw' or 'kerr').
+                       Determines which ISCO orbital structures are constructed.
+        bh_mass (int): The pre-validated black hole's mass in kilograms.
+        a_star (float): The pre-validated black hole's dimensionless spin parameter.
+        co_ISCO_ring (bool): Indicates whether the single ISCO ring
+                               (or co-rotating ISCO ring for Kerr black holes)
+                               is selected to draw.
+        co_ISCO_ring_polar_angle (int): The polar angle of the single ISCO ring
+                                        (co-rotating ISCO ring for kerr black holes),
+                                        in degrees.
+        co_ISCO_ring_azimuthal_angle (int): The azimuthal angle of the single ISCO ring
+                                        (co-rotating ISCO ring for kerr black holes),
+                                        in degrees.
+        co_ISCO_multiple_rings (bool): Indicates whether multiple ISCO rings
+                                         (or multiple co-rotating ISCO rings
+                                         for Kerr black holes) is selected to draw.
+        co_ISCO_multiple_rings_count (int): The count of the ISCO rings
+                                              (or co-rotating ISCO rings
+                                              for Kerr black holes) if the multiple rings is selected to draw.
+        co_ISCO_sphere (bool): Indicates whether the ISCO sphere
+                                 (or co-rotating ISCO sphere for Kerr black holes)
+                                 is selected to draw.
+        counter_ISCO_ring (bool): Indicates whether the single counter-rotating ISCO ring
+                                    is selected (for kerr black holes).
+        counter_ISCO_ring_polar_angle (int): The polar angle of the co-rotating ISCO ring, in degrees
+                                            (for kerr black holes)
+        counter_ISCO_ring_azimuthal_angle (int): The azimuthal angle of the counter-rotating ISCO ring, in degrees
+                                            (for kerr black holes)
+        counter_ISCO_multiple_rings (bool): Indicates whether multiple counter-rotating ISCO rings
+                                            is selected to draw (for kerr black holes).
+        counter_ISCO_multiple_rings_count (int): The count of the counter-rotating ISCO rings
+                                                if the multiple rings is selected to draw (for kerr black holes).
+        counter_ISCO_sphere (bool): Indicates whether the counter-rotating
+                                      ISCO sphere is selected to draw
+                                      (for Kerr black hole).
+    Returns:
+        None: This function does not return a value.
+    """
     match bh_type:
         case "schw" | "1":
             #single isco ring
@@ -2195,8 +2219,35 @@ def isco_orbitals_construct(bh_type, bh_mass, a_star, co_isco_ring, co_isco_ring
                 isco_sphere_draw(bh_type, bh_mass, a_star, "retrograde")
 
 #selecting object experience to show
-def select_object_experience_type(bh_type, bh_mass, a_star):
-    distance, direction, s_polar_angle, s_azimuthal_angle, velocity, v_polar_angle, v_azimuthal_angle = [None] * 7
+def select_object_experience_type(bh_type, bh_mass, a_star) -> tuple[str, float | None, str | None, float | None, float | None, float | None, float | None, float | None, tuple[float, str] | None]:
+    """
+    Receives the black hole's basic information (type, mass, and dimensionless spin parameter),
+    then asks the user to select an object experience type around the black hole,
+    whether to calculate time dilation, and collects the required parameters
+    for the selected experience.
+
+    Args:
+        bh_type (str): The black hole type ('schw' or 'kerr').
+                       Determines whether the black hole is Schwarzschild or Kerr.
+        bh_mass (int): The pre-validated black hole's mass in kilograms.
+        a_star (float): The pre-validated black hole's dimensionless spin parameter.
+
+    Returns:
+        tuple: Contains nine values describing the selected experience and its parameters:
+               xp_type (str): The selected experience type ('0', '1', '2', '3', or '4').
+               distance (float | None): The selected Boyer-Lindquist distance from the black hole.
+               direction (str | None): The orbital direction ('prograde' or 'retrograde')
+                                       for Kerr black holes.
+               s_polar_angle (float | None): The starting polar angle in radians.
+               s_azimuthal_angle (float | None): The starting azimuthal angle in radians.
+               velocity (float | None): The selected initial velocity for Velocity-Initialized-Fall.
+               v_polar_angle (float | None): The velocity's polar angle in radians.
+               v_azimuthal_angle (float | None): The velocity's azimuthal angle in radians.
+               proper_time (tuple[float, str] | None): The object's entered proper time, represented
+                                                     by its numerical value and time unit.
+                                                     Returns None if time dilation is not selected.
+    """
+    distance, direction, s_polar_angle, s_azimuthal_angle, velocity, v_polar_angle, v_azimuthal_angle, proper_time = [None] * 8
     while True:
         xp_type = input(Fore.LIGHTYELLOW_EX + "Choose the type of experience around this Monster!\n"
         + Fore.LIGHTBLACK_EX + "Enter '0' as no experience\n"
@@ -2214,6 +2265,20 @@ def select_object_experience_type(bh_type, bh_mass, a_star):
         else:
             break
 
+    while True:
+        _ = input(Fore.LIGHTYELLOW_EX + "Want to also calculate the Time Dilation?\n"
+        + Fore.LIGHTBLACK_EX + "Enter '1' as yes or '0' as no\n"
+        + Fore.RESET + "==============================\n"
+        ">>>")
+
+        if _ not in ["0", "1"]:
+            print(f"{Fore.LIGHTCYAN_EX} select_experience_type says:{Fore.LIGHTRED_EX} Incorrect entry! must be '0' or '1'")
+            print()
+            continue
+        else:
+            proper_time = get_proper_time(xp_type) if _ == "1" else None
+            break
+    
     match xp_type:
         case "0":
             pass
@@ -2253,10 +2318,27 @@ def select_object_experience_type(bh_type, bh_mass, a_star):
         s_azimuthal_angle, 
         velocity, 
         v_polar_angle, 
-        v_azimuthal_angle
+        v_azimuthal_angle,
+        proper_time
     )
 
-def get_start_coordinates(xp_type):
+def get_start_coordinates(xp_type) -> tuple[float, float]:
+    """
+    Receives the selected experience type,
+    then asks the user to enter the starting polar and azimuthal angles
+    and returns them in radians.
+
+    Args:
+        xp_type (str): The selected experience type ('1', '2', '3', or '4').
+                       Determines the appropriate messages for the selected experience.
+
+    Returns:
+        tuple: Contains the starting coordinates in radians:
+               polar_angle (float): The starting polar angle, between 0 and 180 degrees,
+                                    converted to radians.
+               azimuthal_angle (float): The starting azimuthal angle, between 0 and 360 degrees,
+                                        converted to radians.
+    """
     match xp_type:
         case "1":
             first_polar_message = "in which Polar Angle you want to Stay near this Monster?"
@@ -2314,7 +2396,15 @@ def get_start_coordinates(xp_type):
 
     return np.radians(polar_angle), np.radians(azimuthal_angle)
 
-def get_direction():
+def get_direction() -> str:
+    """
+    Asks the user to select the orbital direction
+    (Prograde or Retrograde) and returns the selected direction.
+    Args:
+        None: This function does not take any parameters.
+    Returns:
+        str: The selected orbital direction ('prograde' or 'retrograde').
+    """
     while True:
         direction = input(Fore.LIGHTYELLOW_EX + f"in which Direction you want to orbit this Monster?\n"
         + Fore.LIGHTBLACK_EX + "Enter '1' as Prograde\n"
@@ -2333,7 +2423,30 @@ def get_direction():
     
     return "prograde" if direction == "1" else "retrograde"
 
-def get_distance(xp_type, bh_type, bh_mass, a_star, s_polar_angle, direction):
+def get_distance(xp_type, bh_type, bh_mass, a_star, s_polar_angle, direction) -> float:
+    """
+    Receives the selected experience type and the black hole's basic information
+    (type, mass, and dimensionless spin parameter),
+    along with the object's starting polar angle and orbital direction,
+    then asks the user to enter the object's distance from the event horizon
+    and returns its Boyer-Lindquist distance from the black hole's center.
+
+    Args:
+        xp_type (str): The selected experience type ('1', '2', '3', or '4').
+                       Determines the appropriate prompt and minimum safe distance.
+        bh_type (str): The black hole type ('schw' or 'kerr').
+                       Determines which black hole radius is used in the calculations.
+        bh_mass (int): The pre-validated black hole's mass in kilograms.
+        a_star (float): The pre-validated black hole's dimensionless spin parameter.
+        s_polar_angle (float): The object's starting polar angle in radians.
+                               Used to calculate the minimum safe distance.
+        direction (str): The orbital direction ('prograde' or 'retrograde').
+                         Used to calculate the photon sphere radius for orbiting objects.
+
+    Returns:
+        float: The object's Boyer-Lindquist distance from the black hole's center,
+               in meters.
+    """
     match xp_type:
         case "1":
             first_message = "How near you want to be at the Event Horizon?"
@@ -2407,7 +2520,21 @@ def get_distance(xp_type, bh_type, bh_mass, a_star, s_polar_angle, direction):
 
     return float(distance)
 
-def get_velocity():
+def get_velocity() -> float:
+    """
+    Asks the user to enter the object's initial velocity,
+    validates the entered value and unit,
+    then returns the velocity in meters per second.
+
+    Args:
+        None: This function does not take any parameters.
+
+    Returns:
+        float: The object's initial velocity in meters per second.
+               Accepts the following units: 'cm/s', 'm/s', 'sos/s',
+               'km/s', and 'c/s'. Uses 'm/s' as the default unit
+               if no unit is specified.
+    """
     while True:
         velocity = input(Fore.LIGHTYELLOW_EX + f"Enter your initial velocity.\n"
         + Fore.LIGHTBLACK_EX + "use 'cm/s' as CentiMeter/s\n"
@@ -2449,7 +2576,21 @@ def get_velocity():
 
     return float(velocity) * velocity_type_list[velocity_type]
 
-def get_velocity_coordinates():
+def get_velocity_coordinates() -> tuple[float, float]:
+    """
+    Asks the user to enter the initial velocity's polar and azimuthal angles,
+    validates the entered values and returns them in radians.
+
+    Args:
+        None: This function does not take any parameters.
+
+    Returns:
+        tuple: Contains the velocity direction angles in radians:
+               polar_angle (float): The velocity's polar angle, between 0 and 180 degrees,
+                                    converted to radians.
+               azimuthal_angle (float): The velocity's azimuthal angle, between 0 and 360 degrees,
+                                        converted to radians.
+    """
     #get polar angle  
     while True:
         try:
@@ -2490,7 +2631,78 @@ def get_velocity_coordinates():
 
     return np.radians(polar_angle), np.radians(azimuthal_angle)
 
-def object_experience(bh_type, bh_mass, a_star, xp_type, distance, direction, s_polar_angle, s_azimuthal_angle, velocity, v_polar_angle, v_azimuthal_angle):
+def get_proper_time(xp_type) -> tuple[float, str]:  
+    """
+    Prompts the user to enter the proper time they want an object to
+    spend near a black hole, either stationary or in orbit.
+
+    Args:
+        xp_type (str): The object's experience type ('1' for stationary
+                       or '2' for orbiting). Determines the corresponding
+                       action in the input prompt.
+
+    Returns:
+        tuple: Contains 2 values:
+               proper_time (float): The numerical value of the entered proper time.
+               time_unit (str): The selected time unit ('s', 'm', 'h',
+                                'd', 'mn', or 'y'). Defaults to 'h'
+                                (hours) if no unit is specified.
+    """
+    match xp_type:
+        case "1": text = "stay"
+        case "2": text = "orbit"
+    while True:
+        proper_time = input(Fore.LIGHTYELLOW_EX + f"how long you want to {text} near it?\n"
+        + Fore.LIGHTBLACK_EX + "use 's' as Seconds\n"
+        "use 'm' as Minutes\n"
+        "use 'h' as Hours\n"
+        "use 'd' as Days\n"
+        "use 'mn' as Months\n"
+        "use 'y' as Years\n"
+        "or enter without any to use 'h' as default\n"
+        + Fore.RESET + "==============================\n"
+        ">>>")
+
+        if matches := re.fullmatch(r"([0-9]+)(s|m|h|d|mn|y)?", proper_time):
+            proper_time = float(matches.group(1)), "h" if not matches.group(2) else matches.group(2)
+            break
+        else:
+            print(f" {Fore.LIGHTCYAN_EX} get_proper_time says: {Fore.LIGHTRED_EX} Invalid spent time!! {Fore.RESET}")
+            print()
+
+            continue
+
+    return proper_time
+    
+def object_experience(bh_type, bh_mass, a_star, xp_type, distance, direction, s_polar_angle, s_azimuthal_angle, velocity, v_polar_angle, v_azimuthal_angle, proper_time) -> None:
+    """
+    Receives the black hole's basic information (type, mass, and dimensionless spin parameter),
+    along with the selected object experience type and its required parameters,
+    then performs the selected object experience around the black hole.
+
+    Args:
+        bh_type (str): The black hole type ('schw' or 'kerr').
+                       Determines which black hole structure is used.
+        bh_mass (int): The pre-validated black hole's mass in kilograms.
+        a_star (float): The pre-validated black hole's dimensionless spin parameter.
+        xp_type (str): The selected experience type ('1', '2', '3', or '4').
+                       Determines which object's experience type is performed.
+        distance (float): The object's Boyer-Lindquist distance from the black hole's center,
+                          in meters.
+        direction (str | None): The orbital direction ('prograde' or 'retrograde')
+                                for orbiting objects around Kerr black holes.
+        s_polar_angle (float): The object's starting point's polar angle in radians.
+        s_azimuthal_angle (float): The object's starting point's azimuthal angle in radians.
+        velocity (float | None): The object's initial velocity in meters per second
+                                 (for Velocity-Initialized-Fall).
+        v_polar_angle (float | None): The initial velocity vector's polar angle in radians
+                                      (for Velocity-Initialized-Fall).
+        v_azimuthal_angle (float | None): The initial velocity vector's azimuthal angle in radians
+                                          (for Velocity-Initialized-Fall).
+
+    Returns:
+        None: This function does not return a value.
+    """
     print()
     print(Fore.BLUE + "==================================================" + Fore.RESET)
 
@@ -2498,32 +2710,118 @@ def object_experience(bh_type, bh_mass, a_star, xp_type, distance, direction, s_
         case "1":
             print(Fore.RED + "Stationary Object Statistics" + Fore.RESET)
             stationary_object_xp_info_print(bh_type, bh_mass, a_star, distance, s_polar_angle, s_azimuthal_angle, True)
+            print()
             stationary_object_xp_draw(bh_type, bh_mass, a_star, distance, s_polar_angle, s_azimuthal_angle)
+            if not proper_time == None: 
+                time_dilation(bh_type, bh_mass, a_star, xp_type, direction, distance, proper_time, s_polar_angle, True)
         case "2":
             print(Fore.RED + "Orbiting Object Statistics" + Fore.RESET)
             object_data = stationary_object_xp_draw(bh_type, bh_mass, a_star, distance, s_polar_angle, s_azimuthal_angle)
             orbiting_object_xp_info_print(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, True)
-            orbiting_object_xp_draw(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, *object_data)
-
+            print()
+            if np.isclose(s_polar_angle, np.radians(90)):
+                orbiting_object_xp_draw(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, *object_data)
+                if not proper_time == None: 
+                    time_dilation(bh_type, bh_mass, a_star, xp_type, direction, distance, proper_time, s_polar_angle, True)
+                    object_velocities_print(bh_type, bh_mass, a_star, distance, direction, True, "", "", "")
+            else:
+                distance_array, theta_array, phi_array = orbiting_object_xp_draw(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, *object_data)
+                if not proper_time == None: 
+                    time_dilation(bh_type, bh_mass, a_star, xp_type, direction, distance, proper_time, s_polar_angle, True)
+                    object_velocities_print(bh_type, bh_mass, a_star, distance, direction, False, distance_array, theta_array, phi_array)
         case "3":
             ...
         case "4":
             ...
 
+def object_velocities_print(bh_type, bh_mass, a_star, distance, direction, equatorial_theta, radius_array, theta_array, phis_array) -> None:
+    """
+    Prints the orbital velocity statistics of an object around a black hole.
+
+    Calculates and displays the object's orbital angular velocity, orbital period,
+    orbital frequency, coordinate orbital velocity, and local orbital velocity
+    based on the black hole's properties and the object's orbital parameters.
+
+    Args:
+        bh_type (str): The black hole type ('schw' or 'kerr').
+        bh_mass (int): The black hole mass in kilograms.
+        a_star (float): The dimensionless spin parameter of the black hole.
+        distance (float): The object's orbital radius from the black hole's center, in meters.
+        direction (str): The orbital direction ('prograde' or 'retrograde').
+        theta (float): The polar angle of the object's position, in radians.
+
+    Returns:
+        None: This function prints the calculated orbital statistics and does not
+            return a value.
+    """
+    print(Fore.LIGHTMAGENTA_EX + f"Object's Velocity Statistics:", end="\n")
+    print(Fore.RED + "----------------------------------------" + Fore.RESET)
+    if equatorial_theta:
+        equatorial_orbital_angular_velocity(bh_mass, a_star, gravitational_radius(bh_mass), distance, direction, True)
+        orbital_period(equatorial_orbital_angular_velocity(bh_mass, a_star, gravitational_radius(bh_mass), distance, direction, False), True)
+        orbital_frequensy(equatorial_orbital_angular_velocity(bh_mass, a_star, gravitational_radius(bh_mass), distance, direction, False), True)
+        coordinate_orbital_velocity(equatorial_orbital_angular_velocity(bh_mass, a_star, gravitational_radius(bh_mass), distance, direction, False), distance, True)
+        local_orbital_velocity(a_star, outer_event_horizon_radius(bh_type, bh_mass, a_star, np.radians(90), False), equatorial_orbital_angular_velocity(bh_mass, a_star, gravitational_radius(bh_mass), distance, direction, False), frame_dragging_angular_velocity(bh_mass, a_star, distance, gravitational_radius(bh_mass), np.radians(90), False), distance, gravitational_radius(bh_mass), True)
+    else:
+        ...
+
 #converters
-def length_unit_manager(item):
+def length_unit_manager(item) -> str | None:
+    """
+    Receives a length value in meters,
+    then converts it to the appropriate length unit
+    and returns the formatted value with its unit.
+
+    Args:
+        item (float): The length value in meters.
+
+    Returns:
+        str | None: The formatted length value with its appropriate unit.
+                    Returns None if no matching length unit is found.
+    """
     for limit, function, unit in length_type_list:
         if item < limit:
             length = function(item)
             return f"{length:,.5f} {unit}"
               
-def speed_unit_manager(velocity):
+def speed_unit_manager(velocity) -> str | None:
+    """
+    Receives a velocity value in meters-per-second,
+    then converts it to the appropriate speed unit
+    and returns the formatted value with its unit.
+
+    Args:
+        velocity (float): The velocity value in meters per second.
+
+    Returns:
+        str | None: The formatted velocity value with its appropriate unit.
+                    Returns None if no matching speed unit is found.
+    """
     for limit, function, unit in speed_type_list:
         if velocity < limit:
             value = function(velocity)
             return f"{value:,.9f} {unit}"
     
-def cartesian(bh_mass, radius, theta, phi, a_star):
+def cartesian(bh_mass, radius, theta, phi, a_star) -> tuple[float, float, float]:
+    """
+    Receives the black hole's mass, radial distance, polar and azimuthal angles,
+    and dimensionless spin parameter,
+    then converts the Boyer-Lindquist coordinates
+    into Cartesian coordinates.
+
+    Args:
+        bh_mass (int): The black hole's mass in kilograms.
+        radius (float): The radial distance from the black hole's center in meters.
+        theta (float): The polar angle in radians.
+        phi (float): The azimuthal angle in radians.
+        a_star (float): The black hole's dimensionless spin parameter.
+
+    Returns:
+        tuple: Contains the Cartesian coordinates in meters:
+               x (float): The Cartesian X coordinate.
+               y (float): The Cartesian Y coordinate.
+               z (float): The Cartesian Z coordinate.
+    """
     a = a_star * gravitational_radius(bh_mass)
 
     x = np.sqrt((radius ** 2) + (a ** 2)) * np.sin(theta) * np.cos(phi)
@@ -2532,12 +2830,70 @@ def cartesian(bh_mass, radius, theta, phi, a_star):
 
     return x, y, z
 
-def cartesian_radius(bh_mass, radius, a_star, theta):
+def cartesian_radius(bh_mass, radius, a_star, theta) -> float:
+    """
+    Receives the black hole's mass, radial distance,
+    dimensionless spin parameter, and polar angle,
+    then calculates and returns the Cartesian radial coordinate.
+
+    Args:
+        bh_mass (int): The black hole's mass in kilograms.
+        radius (float): The radial distance from the black hole's center in meters.
+        a_star (float): The black hole's dimensionless spin parameter.
+        theta (float): The polar angle in radians.
+
+    Returns:
+        float: The Cartesian radial coordinate in meters.
+    """
     r_cartesian = np.sqrt((radius ** 2) + (((a_star) * (gravitational_radius(bh_mass))) ** 2) * (np.sin(theta) ** 2))
     return r_cartesian
 
+def boyer_lindquist(bh_mass, a_star, cartesian_x, cartesian_y, cartesian_z) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Convert Cartesian coordinates into Boyer-Lindquist coordinates.
+
+    Args:
+        bh_mass (float): Mass of the black hole in kilograms.
+        a_star (float): Dimensionless spin parameter of the black hole.
+        cartesian_x (float): Cartesian X coordinate in meters.
+        cartesian_y (float): Cartesian Y coordinate in meters.
+        cartesian_z (float): Cartesian Z coordinate in meters.
+
+    Returns:
+        tuple:
+            containing 3 values:
+            r (np.ndarray): An array of radial coordinate in meters.
+            theta (np.ndarray): an Array of polar angle in radians.
+            phi (np.ndarray): An array of azimuthal angle in radians.
+    """
+    a = a_star * (gravitational_radius(bh_mass))
+    r2 = (cartesian_x ** 2) + (cartesian_y ** 2) + (cartesian_z ** 2)
+
+    q = 0.5 * (r2 - (a ** 2) + np.sqrt((r2 - (a ** 2)) ** 2 + (4 * (a ** 2) * (cartesian_z ** 2))))
+
+    r = np.sqrt(q)
+    theta = np.arccos(np.clip(cartesian_z / r, -1.0, 1.0))
+    phi = np.arctan2(cartesian_y, cartesian_x)
+
+    return r, theta, phi
+
 #equations
-def photon_equation(bh_mass, a_star, radius, direction, i):
+def photon_equation(bh_mass, a_star, radius, direction, i) -> float:
+    """
+    Receives the black hole's mass, dimensionless spin parameter,
+    radial coordinate, orbital direction, and inclination angle,
+    then calculates and returns the photon orbit equation.
+
+    Args:
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        radius (float): The radial distance from the black hole's center in meters.
+        direction (str): The orbital direction ('prograde' or 'retrograde').
+        i (float): The inclination angle in radians.
+
+    Returns:
+        float: The calculated value of the photon orbit equation.
+    """
     match direction:
         case "prograde":
             i = (np.pi / 2) - i
@@ -2551,11 +2907,26 @@ def photon_equation(bh_mass, a_star, radius, direction, i):
         xi = (((radius ** 2) * (radius - (3 * m))) + ((a ** 2) * (radius + m))) / (a * (m - radius))
         eta = ((radius ** 3) * ((4 * (a ** 2) * m) - radius * (radius - (3 * m)) ** 2)) / ((a ** 2) * (m - radius) ** 2)
             
-        equation = np.cos(i) - (xi) / np.sqrt((xi ** 2) + (eta))
+        result = np.cos(i) - (xi) / np.sqrt((xi ** 2) + (eta))
 
-    return equation
+    return result
 
-def isco_equation(bh_mass, a_star, radius, direction, i):
+def isco_equation(bh_mass, a_star, radius, direction, i) -> float:
+    """
+    Receives the black hole's mass, dimensionless spin parameter,
+    radial distance, orbital direction, and inclination angle,
+    then calculates and returns the ISCO equation.
+
+    Args:
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        radius (float): The radial distance from the black hole's center in meters.
+        direction (str): The orbital direction ('prograde' or 'retrograde').
+        i (float): The inclination angle in radians.
+
+    Returns:
+        float: The calculated value of the ISCO equation.
+    """
     match direction:
         case "prograde":
             i = (np.pi / 2) - i
@@ -2573,21 +2944,44 @@ def isco_equation(bh_mass, a_star, radius, direction, i):
     yr = ((a ** 4) * ((a ** 4) + ((radius ** 2) * (((7 * radius) * ((3 * radius) - (4 * m))) + (36 * (m ** 2)))))) + (((6 * radius) * (radius - (2 * m))) * ((a ** 6) + ((2 * (radius ** 3)) * (((a ** 2) * ((3 * radius) + (2 * m))) + ((3 * (radius ** 2)) * (radius - (2 * m)))))))
 
     #S(r)
-    equation = ((radius ** 8) * zr) + (((a ** 2) * (1 - (np.cos(i) ** 2))) * (((a ** 2) * (1 - (np.cos(i) ** 2)) * yr) - ((2 * (radius ** 4)) * xr)))
+    result = ((radius ** 8) * zr) + (((a ** 2) * (1 - (np.cos(i) ** 2))) * (((a ** 2) * (1 - (np.cos(i) ** 2)) * yr) - ((2 * (radius ** 4)) * xr)))
 
-    return equation
+    return result
 
-def polar_isco_equation(bh_mass, a_star, radius):
+def polar_isco_equation(bh_mass, a_star, radius) -> float:
+    """
+    Receives the black hole's mass, dimensionless spin parameter,
+    and radial distance,
+    then calculates and returns the polar ISCO equation.
+
+    Args:
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        radius (float): The radial distance from the black hole's center in meters.
+
+    Returns:
+        float: The calculated value of the polar ISCO equation.
+    """
     a = a_star * gravitational_radius(bh_mass)
     m = gravitational_radius(bh_mass)
 
     #P(r)
-    equation = ((radius ** 3) * (((radius ** 2) * (radius - (6 * m))) + ((a ** 2) * ((3 * radius) + (4 * m))))) + ((a ** 4) * (((3 * radius) * (radius - (2 * m))) + (a ** 2)))
+    result = ((radius ** 3) * (((radius ** 2) * (radius - (6 * m))) + ((a ** 2) * ((3 * radius) + (4 * m))))) + ((a ** 4) * (((3 * radius) * (radius - (2 * m))) + (a ** 2)))
 
-    return equation
+    return result
 
 #black hole main structure
-def gravitational_radius(bh_mass):
+def gravitational_radius(bh_mass) -> float:
+    """
+    Receives the black hole's mass,
+    then calculates and returns its gravitational radius.
+
+    Args:
+        bh_mass (int): The black hole's mass in kilograms.
+
+    Returns:
+        float: The calculated gravitational radius in meters.
+    """
     global gravitational_radius_saved
     gravitational_radius = (bh_mass * gravitational_constant) / c2
     if gravitational_radius_saved == False:
@@ -2595,7 +2989,21 @@ def gravitational_radius(bh_mass):
         gravitational_radius_saved = True
     return gravitational_radius
 
-def singularity_radius(bh_mass, a_star, show):
+def singularity_radius(bh_mass, a_star, show) -> float:
+    """
+    Receives the black hole's mass, dimensionless spin parameter,
+    and display option,
+    then calculates and returns the singularity radius.
+
+    Args:
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        show (bool): Determines whether the singularity information
+                     is displayed and saved in statistics.
+
+    Returns:
+        float: The calculated singularity radius in meters.
+    """
     match a_star:
         case 0:
             singularity_radius = 0
@@ -2616,7 +3024,21 @@ def singularity_radius(bh_mass, a_star, show):
                 statistics("Ring Singularity Cartesian Diameter", length_unit_manager(singularity_radius * 2))
     return singularity_radius
 
-def singularity_draw(bh_mass, a_star, singularity_radius, outer_event_horizon_radius):
+def singularity_draw(bh_mass, a_star, singularity_radius, outer_event_horizon_radius) -> None:
+    """
+    Receives the black hole's mass, dimensionless spin parameter,
+    singularity radius, and outer event horizon radius,
+    then draws the black hole's point or ring singularity.
+
+    Args:
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        singularity_radius (float): The singularity radius in meters.
+        outer_event_horizon_radius (float): The outer event horizon radius in meters.
+
+    Returns:
+        None: This function does not return a value.
+    """
     match a_star:
         case 0:
             #from north pole to south pole of the singularity
@@ -2689,7 +3111,23 @@ def singularity_draw(bh_mass, a_star, singularity_radius, outer_event_horizon_ra
     #show the drawings
     plt.pause(0.5)
 
-def inner_ergosphere_radius(bh_mass, a_star, theta, show):
+def inner_ergosphere_radius(bh_mass, a_star, theta, show) -> float:
+    """
+    Receives the black hole's mass, dimensionless spin parameter,
+    polar angle, and display option,
+    then calculates and returns the inner ergosphere Boyer-Lindquist radius.
+
+    Args:
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        theta (float): The polar angle in radians.
+        show (bool): Determines whether the inner ergosphere's
+                     Boyer-Lindquist and Cartesian radii and diameters
+                     are displayed and saved in statistics.
+
+    Returns:
+        float: The calculated inner ergosphere Boyer-Lindquist radius in meters.
+    """
     inner_ergosphere_radius = gravitational_radius(bh_mass) * (1 - np.sqrt(1 - ((a_star ** 2) * (np.cos(theta) ** 2))))
     if show == True:
         print(Fore.LIGHTGREEN_EX + f"Inner Ergosphere Boyer-Linquist Radius: {Fore.RESET} {length_unit_manager(inner_ergosphere_radius)}", end="\n")
@@ -2704,7 +3142,19 @@ def inner_ergosphere_radius(bh_mass, a_star, theta, show):
         print(Fore.RED + "----------------------------------------" + Fore.RESET) 
     return inner_ergosphere_radius
 
-def inner_ergosphere_draw(bh_mass, a_star):
+def inner_ergosphere_draw(bh_mass, a_star) -> None:
+    """
+    Receives the black hole's mass and dimensionless spin parameter,
+    then draws the inner ergosphere in cartesian coordinates,
+    including its Cartesian polar and equatorial radii.
+
+    Args:
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+
+    Returns:
+        None: This function does not return a value.
+    """
     if a_star != 0:
         #from north pole to south pole of the inner ergosphere
         theta = np.linspace(0, np.pi, 100)
@@ -2763,7 +3213,26 @@ def inner_ergosphere_draw(bh_mass, a_star):
         #show the drawings
         plt.pause(0.5)
 
-def inner_event_horizon_radius(bh_type, bh_mass, a_star, theta, show):
+def inner_event_horizon_radius(bh_type, bh_mass, a_star, theta, show) -> float | None:
+    """
+    Receives the black hole's type, mass, dimensionless spin parameter,
+    polar angle, and display option,
+    then calculates and returns the inner event horizon Boyer-Lindquist radius.
+
+    Args:
+        bh_type (str): The black hole's type ('kerr' or '2').
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        theta (float): The polar angle in radians.
+        show (bool): Determines whether the inner event horizon's
+                     Boyer-Lindquist and Cartesian radii and diameters
+                     are displayed and saved in statistics.
+
+    Returns:
+        float | None: The calculated inner event horizon Boyer-Lindquist
+                      radius in meters. Returns None if the black hole
+                      type is not supported.
+    """
     if bh_type == "kerr" or bh_type == "2":
         inner_radius = gravitational_radius(bh_mass) * (1 - np.sqrt(1 - pow(a_star,2)))
         if show == True:
@@ -2780,7 +3249,21 @@ def inner_event_horizon_radius(bh_type, bh_mass, a_star, theta, show):
 
         return inner_radius
 
-def inner_event_horizon_draw(bh_type, bh_mass, a_star, inner_horizon_radius):
+def inner_event_horizon_draw(bh_type, bh_mass, a_star, inner_horizon_radius) -> None:
+    """
+    Receives the black hole's type, mass, dimensionless spin parameter,
+    and inner event horizon radius,
+    then draws the inner event horizon in cartesian coordinates..
+
+    Args:
+        bh_type (str): The black hole's type ('kerr' or '2').
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        inner_horizon_radius (float): The inner event horizon radius in meters.
+
+    Returns:
+        None: This function does not return a value.
+    """
     #from north pole to south pole of the inner horizon
     theta = np.linspace(0, np.pi, 100)
 
@@ -2834,7 +3317,24 @@ def inner_event_horizon_draw(bh_type, bh_mass, a_star, inner_horizon_radius):
     #show the drawings
     plt.pause(0.5)
     
-def outer_event_horizon_radius(bh_type, bh_mass, a_star, theta, show):
+def outer_event_horizon_radius(bh_type, bh_mass, a_star, theta, show) -> float:
+    """
+    Receives the black hole's type, mass, dimensionless spin parameter,
+    polar angle, and display option,
+    then calculates and returns the outer event horizon Boyer-Lindquist radius.
+
+    Args:
+        bh_type (str): The black hole's type ('schwarzschild' or 'kerr').
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        theta (float): The polar angle in radians.
+        show (bool): Determines whether the outer event horizon's
+                     Boyer-Lindquist and Cartesian radii and diameters
+                     are displayed and saved in statistics.
+
+    Returns:
+        float: The calculated outer event horizon Boyer-Lindquist radius in meters.
+    """
     match bh_type:
         case "schw" | "1":
             outer_radius = ((2 * bh_mass * gravitational_constant) / c2)
@@ -2846,7 +3346,7 @@ def outer_event_horizon_radius(bh_type, bh_mass, a_star, theta, show):
                 print(Fore.RED + "----------------------------------------" + Fore.RESET)
 
         case "kerr" | "2":  
-            outer_radius = gravitational_radius(bh_mass) * (1 + np.sqrt(1 - pow(a_star,2)))
+            outer_radius = gravitational_radius(bh_mass) * (1 + np.sqrt(1 - (a_star**2)))
             if show == True:
                 print(Fore.LIGHTGREEN_EX + f"Outer Event Horizon Boyer-Lindquist Radius: {Fore.RESET} {length_unit_manager(outer_radius)}", end="\n")
                 statistics("Outer Event Horizon Boyer-Lindquist Radius", length_unit_manager(outer_radius))
@@ -2861,7 +3361,21 @@ def outer_event_horizon_radius(bh_type, bh_mass, a_star, theta, show):
 
     return outer_radius
     
-def outer_event_horizon_draw(bh_mass, bh_type, a_star, outer_horizon_radius):
+def outer_event_horizon_draw(bh_mass, bh_type, a_star, outer_horizon_radius) -> None:
+    """
+    Receives the black hole's type, mass, dimensionless spin parameter,
+    and outer event horizon radius,
+    then draws the outer event horizon in cartesian coordinates.
+
+    Args:
+        bh_type (str): The black hole's type ('kerr' or '2').
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        outer_horizon_radius (float): The outer event horizon radius in meters.
+
+    Returns:
+        None: This function does not return a value.
+    """
     #from north pole to south pole of the outer horizon
     theta = np.linspace(0, np.pi, 100)
 
@@ -2934,7 +3448,23 @@ def outer_event_horizon_draw(bh_mass, bh_type, a_star, outer_horizon_radius):
     #show the drawings
     plt.pause(0.5)
 
-def outer_ergosphere_radius(bh_mass, a_star, theta, show):
+def outer_ergosphere_radius(bh_mass, a_star, theta, show) -> float:
+    """
+    Receives the black hole's mass, dimensionless spin parameter,
+    polar angle, and display option,
+    then calculates and returns the outer ergosphere Boyer-Lindquist radius.
+
+    Args:
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        theta (float): The polar angle in radians.
+        show (bool): Determines whether the outer ergosphere's
+                     Boyer-Lindquist and Cartesian radii and diameters
+                     are displayed and saved in statistics.
+
+    Returns:
+        float: The calculated outer ergosphere Boyer-Lindquist radius in meters.
+    """
     outer_ergosphere_radius = gravitational_radius(bh_mass) * (1 + np.sqrt(1 - a_star ** 2 * np.cos(theta) ** 2))
     outer_ergosphere_radius_from_horizon = cartesian_radius(bh_mass, outer_ergosphere_radius, a_star, theta) - cartesian_radius(bh_mass, outer_event_horizon_radius("kerr", bh_mass, a_star, theta, False), a_star, theta)
     if show == True:
@@ -2954,7 +3484,20 @@ def outer_ergosphere_radius(bh_mass, a_star, theta, show):
 
     return outer_ergosphere_radius
 
-def outer_ergosphere_draw(bh_type, bh_mass, a_star):
+def outer_ergosphere_draw(bh_type, bh_mass, a_star) -> None:
+    """
+    Receives the black hole's type, mass, and dimensionless spin parameter,
+    then draws the outer ergosphere in Cartesian coordinates,
+    including its Cartesian polar and equatorial radii.
+
+    Args:
+        bh_type (str): The black hole's type ('kerr' or '2').
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+
+    Returns:
+        None: This function does not return a value.
+    """
     if bh_type == "kerr" or bh_type == "2":
         #from north pole to south pole of the outer ergosphere
         theta = np.linspace(0, np.pi, 100)
@@ -3016,7 +3559,25 @@ def outer_ergosphere_draw(bh_type, bh_mass, a_star):
         plt.pause(0.5)
 
 #space-time structures
-def space_time_draw(dimension, event_horizon_radius):
+def space_time_draw(dimension, event_horizon_radius) -> tuple[np.ndarray, np.ndarray, np.ndarray, list, Poly3DCollection | list[Poly3DCollection]]:
+    """
+    Receives the dimension and event horizon radius,
+    then draws the space-time grid in Cartesian coordinates
+    and returns its coordinate arrays, grid lines, and surfaces.
+
+    Args:
+        dimension (int): The dimension of the space-time grid (2D or 3D).
+        event_horizon_radius (float): The event horizon radius in meters.
+
+    Returns:
+        tuple: Contains the Cartesian coordinate arrays, grid lines, and surfaces:
+               x (np.ndarray): The X coordinates.
+               y (np.ndarray): The Y coordinates.
+               z (np.ndarray): The Z coordinates.
+               flat_lines (list): The space-time grid lines.
+               surfaces (Poly3DCollection | list[Poly3DCollection]):
+                   The space-time grid surface in 2D or a list of surfaces in 3D.
+    """
     #setting limits 
     limit = event_horizon_radius * 6
 
@@ -3282,7 +3843,34 @@ def space_time_draw(dimension, event_horizon_radius):
 
     return x, y, z, flat_lines, surfaces
 
-def bend_space_time(x ,y, z, flat_lines, surfaces, dimension, event_horizon_radius):
+def bend_space_time(x ,y, z, flat_lines, surfaces, dimension, event_horizon_radius) -> tuple[np.ndarray, np.ndarray, np.ndarray, list, Poly3DCollection | list[Poly3DCollection]]:
+    """
+    Receives the Cartesian coordinate arrays, grid lines, surfaces,
+    dimension, and event horizon radius from the function 'space_time_draw()',
+    then bends the space-time grid and draws the resulting structure
+    in Cartesian coordinates.
+
+    Args:
+        x (np.ndarray): The X coordinates of the space-time grid.
+        y (np.ndarray): The Y coordinates of the space-time grid.
+        z (np.ndarray): The Z coordinates of the space-time grid.
+        flat_lines (list): The existing space-time grid lines.
+        surfaces (Poly3DCollection | list[Poly3DCollection]):
+            The existing space-time grid surface in 2D
+            or a list of surfaces in 3D.
+        dimension (str): The dimension of the space-time grid ('2D' or '3D').
+        event_horizon_radius (float): The event horizon radius in meters.
+
+    Returns:
+        tuple: Contains the updated Cartesian coordinate arrays, grid lines, and surfaces:
+               x (np.ndarray): The updated X coordinates.
+               y (np.ndarray): The updated Y coordinates.
+               z (np.ndarray): The updated Z coordinates.
+               flat_lines (list): The newly drawn space-time grid lines.
+               surfaces (Poly3DCollection | list[Poly3DCollection]):
+                   The newly drawn space-time grid surface in 2D
+                   or a list of surfaces in 3D.
+    """
     #removing flat_lines
     for line in flat_lines:
         line.remove()
@@ -3583,7 +4171,37 @@ def bend_space_time(x ,y, z, flat_lines, surfaces, dimension, event_horizon_radi
 
     return x, y, z, flat_lines, surfaces
 
-def twist_space_time(bh_mass, a_star, x, y, z, flat_lines, surfaces, dimension, event_horizon_radius):
+def twist_space_time(bh_mass, a_star, x, y, z, flat_lines, surfaces, dimension, event_horizon_radius) -> tuple[np.ndarray, np.ndarray, np.ndarray, list, Poly3DCollection | list[Poly3DCollection]]:
+    """
+    Receives the black hole's mass, dimensionless spin parameter,
+    Cartesian coordinate arrays, grid lines, surfaces,
+    dimension, and event horizon radius from the function 'bend_space_time()',
+    then twists the space-time grid due to frame dragging
+    and draws the resulting structure in Cartesian coordinates.
+
+    Args:
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        x (np.ndarray): The X coordinates of the space-time grid.
+        y (np.ndarray): The Y coordinates of the space-time grid.
+        z (np.ndarray): The Z coordinates of the space-time grid.
+        flat_lines (list): The existing space-time grid lines.
+        surfaces (Poly3DCollection | list[Poly3DCollection]):
+            The existing space-time grid surface in 2D
+            or a list of surfaces in 3D.
+        dimension (str): The dimension of the space-time grid ('2D' or '3D').
+        event_horizon_radius (float): The event horizon radius in meters.
+
+    Returns:
+        tuple: Contains the updated Cartesian coordinate arrays, grid lines, and surfaces:
+               x (np.ndarray): The updated X coordinates.
+               y (np.ndarray): The updated Y coordinates.
+               z (np.ndarray): The updated Z coordinates.
+               flat_lines (list): The newly drawn space-time grid lines.
+               surfaces (Poly3DCollection | list[Poly3DCollection]):
+                   The newly drawn space-time grid surface in 2D
+                   or a list of surfaces in 3D.
+    """
     if a_star != 0:
         #removing flat_lines
         for line in flat_lines:
@@ -3640,8 +4258,8 @@ def twist_space_time(bh_mass, a_star, x, y, z, flat_lines, surfaces, dimension, 
                 r = np.sqrt((x ** 2) + (y ** 2) + (z ** 2))
 
                 #calculating frame dragging angular velocity for each point and saving them into an array of omegas
-                omega = frame_dragging_angular_velocity(bh_mass, a_star, r, gravitational_radius(bh_mass), np.pi / 2, False)
-                omega[r == 0] = 0
+                omega = np.asarray(frame_dragging_angular_velocity(bh_mass, a_star, r, gravitational_radius(bh_mass), np.pi / 2, False)).copy()
+                omega = np.where(r == 0, 0, omega)
 
                 #calculating twist strength for each omega
                 twist_strength = omega * event_horizon_radius / c * 5
@@ -3881,7 +4499,27 @@ def twist_space_time(bh_mass, a_star, x, y, z, flat_lines, surfaces, dimension, 
 #orbital structures
 
 #photon orbitals
-def photon_sphere_radius(bh_type, bh_mass, a_star, direction, theta, show):
+def photon_sphere_radius(bh_type, bh_mass, a_star, direction, theta, show) -> float:
+    """
+    Receives the black hole's type, mass, dimensionless spin parameter,
+    orbital direction, polar angle, and display option,
+    then calculates and returns the photon sphere Boyer-Lindquist radius.
+
+    Args:
+        bh_type (str): The black hole's type ('schw' or 'kerr').
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        direction (str): The orbital direction ('prograde' or 'retrograde').
+        theta (float): The polar angle in radians.
+        show (bool): Determines whether the photon sphere's
+                     Boyer-Lindquist and Cartesian radii,
+                     frame-dragging linear speed,
+                     and distance from the outer event horizon
+                     are displayed and saved in statistics.
+
+    Returns:
+        float: The calculated photon sphere Boyer-Lindquist radius in meters.
+    """
     if a_star == 0:
         phs_radius = 3 * gravitational_radius(bh_mass)
         if show == True:
@@ -3971,7 +4609,23 @@ def photon_sphere_radius(bh_type, bh_mass, a_star, direction, theta, show):
         print(Fore.RED + "----------------------------------------" + Fore.RESET)
     return phs_radius
 
-def photon_ring_draw(bh_type, bh_mass, a_star, direction, polar_angle, azimuthal_angle):
+def photon_ring_draw(bh_type, bh_mass, a_star, direction, polar_angle, azimuthal_angle) -> None:
+    """
+    Receives the black hole's type, mass, dimensionless spin parameter,
+    orbital direction, polar angle, and azimuthal angle,
+    then draws the photon ring in Cartesian coordinates.
+
+    Args:
+        bh_type (str): The black hole's type ('schw' or 'kerr').
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        direction (str): The orbital direction ('prograde' or 'retrograde') for kerr black holes.
+        polar_angle (float): The polar angle of the photon ring in radians.
+        azimuthal_angle (float): The azimuthal angle of the photon ring in radians.
+
+    Returns:
+        None: This function does not return a value.
+    """
     #setting the amount of the ring inclination
     inclination = np.pi / 2 - polar_angle
     
@@ -4159,8 +4813,22 @@ def photon_ring_draw(bh_type, bh_mass, a_star, direction, polar_angle, azimuthal
     #show the drawings
     plt.pause(1)
 
-def photon_sphere_draw(bh_type, bh_mass, a_star, direction):
+def photon_sphere_draw(bh_type, bh_mass, a_star, direction) -> Poly3DCollection:
+    """
+    Receives the black hole's type, mass, dimensionless spin parameter,
+    and orbital direction,
+    then draws the photon sphere in Cartesian coordinates
+    and returns the resulting surface.
 
+    Args:
+        bh_type (str): The black hole's type ('schw' or 'kerr').
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        direction (str): The orbital direction ('prograde' or 'retrograde') for kerr black holes..
+
+    Returns:
+        Poly3DCollection: The drawn photon sphere surface.
+    """
     #points from north pole to south pole
     theta = np.linspace(0, np.pi, 100)
 
@@ -4208,7 +4876,27 @@ def photon_sphere_draw(bh_type, bh_mass, a_star, direction):
     return photon_surface
 
 #isco orbitals
-def isco_sphere_radius(bh_type, bh_mass, a_star, direction, theta, show):
+def isco_sphere_radius(bh_type, bh_mass, a_star, direction, theta, show) -> float:
+    """
+    Receives the black hole's type, mass, dimensionless spin parameter,
+    orbital direction, polar angle, and display option,
+    then calculates and returns the ISCO sphere Boyer-Lindquist radius.
+
+    Args:
+        bh_type (str): The black hole's type ('schw' or 'kerr').
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        direction (str): The orbital direction ('prograde' or 'retrograde') for kerr black holes..
+        theta (float): The polar angle in radians.
+        show (bool): Determines whether the ISCO sphere's
+                     Boyer-Lindquist and Cartesian radii,
+                     frame-dragging linear speed,
+                     and distance from the outer event horizon
+                     are displayed and saved in statistics.
+
+    Returns:
+        float: The calculated ISCO sphere Boyer-Lindquist radius in meters.
+    """
     outer_ev = outer_event_horizon_radius(bh_type, bh_mass, a_star, theta, False)
     if bh_type in ["schw", "1"]:
         isco_radius = (gravitational_radius(bh_mass) * 6)
@@ -4301,7 +4989,23 @@ def isco_sphere_radius(bh_type, bh_mass, a_star, direction, theta, show):
 
     return isco_radius
 
-def isco_ring_draw(bh_type, bh_mass, a_star, direction, polar_angle, azimuthal_angle):
+def isco_ring_draw(bh_type, bh_mass, a_star, direction, polar_angle, azimuthal_angle) -> None:
+    """
+    Receives the black hole's type, mass, dimensionless spin parameter,
+    orbital direction, polar angle, and azimuthal angle,
+    then draws the ISCO ring in Cartesian coordinates.
+
+    Args:
+        bh_type (str): The black hole's type ('schw' or 'kerr').
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        direction (str): The orbital direction ('prograde' or 'retrograde') for kerr black holes.
+        polar_angle (float): The polar angle of the ISCO ring in radians.
+        azimuthal_angle (float): The azimuthal angle of the ISCO ring in radians.
+
+    Returns:
+        None: This function does not return a value.
+    """
     #setting the amount of the ring inclination
     inclination = np.pi / 2 - polar_angle
 
@@ -4469,7 +5173,22 @@ def isco_ring_draw(bh_type, bh_mass, a_star, direction, polar_angle, azimuthal_a
     #show the drawings
     plt.pause(1)
 
-def isco_sphere_draw(bh_type, bh_mass, a_star, direction):
+def isco_sphere_draw(bh_type, bh_mass, a_star, direction) -> Poly3DCollection:
+    """
+    Receives the black hole's type, mass, dimensionless spin parameter,
+    and orbital direction,
+    then draws the ISCO sphere in Cartesian coordinates
+    and returns the resulting surface.
+
+    Args:
+        bh_type (str): The black hole's type ('schw' or 'kerr').
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        direction (str): The orbital direction ('prograde' or 'retrograde') for kerr black holes.
+
+    Returns:
+        Poly3DCollection: The drawn ISCO sphere surface.
+    """
     #points from north pole to south pole
     theta = np.linspace(0, np.pi, 100)
 
@@ -4517,7 +5236,38 @@ def isco_sphere_draw(bh_type, bh_mass, a_star, direction):
     return isco_surface
 
 #object experience
-def stationary_object_xp_info_print(bh_type, bh_mass, a_star, distance, s_polar_angle, s_azimuthal_angle, show):
+def stationary_object_xp_info_print(bh_type, bh_mass, a_star, distance, s_polar_angle, s_azimuthal_angle, show) -> tuple[float, float, float, float, float, float, float, float]:
+    """
+    Receives the black hole's type, mass, dimensionless spin parameter,
+    distance, polar and azimuthal angles, and display option,
+    then calculates and returns the stationary object's Cartesian coordinates,
+    distances from the black hole's center, outer event horizon,
+    and outer ergosphere, and frame-dragging linear velocity.
+
+    Args:
+        bh_type (str): The black hole's type ('schw' or 'kerr').
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        distance (float): The object's Boyer-Lindquist radial distance in meters.
+        s_polar_angle (float): The object's polar angle in radians.
+        s_azimuthal_angle (float): The object's azimuthal angle in radians.
+        show (bool): Determines whether the stationary object's information
+                     is displayed.
+
+    Returns:
+        tuple: Contains 8 calculated values:
+               x_center (float): The object's Cartesian X coordinate in meters.
+               y_center (float): The object's Cartesian Y coordinate in meters.
+               z_center (float): The object's Cartesian Z coordinate in meters.
+               outer_ev (float): The outer event horizon Boyer-Lindquist radius in meters.
+               object_cartesian_distance_from_bh_center (float):
+                   The object's Cartesian distance from the black hole's center in meters.
+               object_cartesian_distance_from_horizon (float):
+                   The object's Cartesian distance from the outer event horizon in meters.
+               object_cartesian_distance_from_ergosphere (float):
+                   The object's Cartesian distance from the outer ergosphere in meters.
+               fdl_velocity (float): The frame-dragging coordinate linear speed in meters-per-second.
+    """
     x_center, y_center, z_center = cartesian(bh_mass, distance, s_polar_angle, s_azimuthal_angle, a_star)
     
     outer_ev = outer_event_horizon_radius(bh_type, bh_mass, a_star, s_polar_angle, False)
@@ -4589,7 +5339,30 @@ def stationary_object_xp_info_print(bh_type, bh_mass, a_star, distance, s_polar_
         fdl_velocity
     )
 
-def stationary_object_xp_draw(bh_type, bh_mass, a_star, distance, s_polar_angle, s_azimuthal_angle):
+def stationary_object_xp_draw(bh_type, bh_mass, a_star, distance, s_polar_angle, s_azimuthal_angle) -> tuple[object, Text, float, float, float, Poly3DCollection]:
+    """
+    Receives the black hole's type, mass, dimensionless spin parameter,
+    distance, polar and azimuthal angles from the function 'stationary_object_xp_info_print()',
+    then draws the stationary object in Cartesian coordinates,
+    including its directional arrow and information text.
+
+    Args:
+        bh_type (str): The black hole's type ('schw' or 'kerr').
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        distance (float): The radial distance from the black hole's center in meters.
+        s_polar_angle (float): The stationary object's polar angle in radians.
+        s_azimuthal_angle (float): The stationary object's azimuthal angle in radians.
+
+    Returns:
+        tuple: Contains 6 values:
+               stationary_arrow (list[Line3D]): The stationary object's directional arrow.
+               stationary_text (Text): The stationary object's information text.
+               x_center (float): The object's Cartesian X coordinate in meters.
+               y_center (float): The object's Cartesian Y coordinate in meters.
+               z_center (float): The object's Cartesian Z coordinate in meters.
+               object (Poly3DCollection): The drawn stationary object surface.
+    """
     object_data = stationary_object_xp_info_print(bh_type, bh_mass, a_star, distance, s_polar_angle, s_azimuthal_angle, False)
 
     x_center, y_center, z_center = object_data[:3]
@@ -4639,7 +5412,40 @@ def stationary_object_xp_draw(bh_type, bh_mass, a_star, distance, s_polar_angle,
 
     return stationary_arrow, stationary_text, x_center, y_center, z_center, object
 
-def orbiting_object_xp_info_print(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, show):
+def orbiting_object_xp_info_print(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, show) -> tuple[float, float, float, float, float, float, float, float, float]:
+    """
+    Receives the black hole's type, mass, dimensionless spin parameter,
+    distance, orbital direction, polar and azimuthal angles, and display option,
+    then calculates and returns the orbiting object's Cartesian coordinates,
+    distances from the black hole's center and outer event horizon,
+    outer event horizon radius, photon ring radius, ISCO ring radius,
+    and frame-dragging linear velocity.
+
+    Args:
+        bh_type (str): The black hole's type ('schw' or 'kerr').
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        distance (float): The radial distance from the black hole's center in meters.
+        direction (str): The orbital direction ('prograde' or 'retrograde').
+        s_polar_angle (float): The orbiting object's polar angle in radians.
+        s_azimuthal_angle (float): The orbiting object's azimuthal angle in radians.
+        show (bool): Determines whether the orbiting object's information
+                     is displayed and saved in statistics.
+
+    Returns:
+        tuple: Contains nine calculated values:
+               x_center (float): The object's Cartesian X coordinate in meters.
+               y_center (float): The object's Cartesian Y coordinate in meters.
+               z_center (float): The object's Cartesian Z coordinate in meters.
+               outer_ev (float): The outer event horizon Boyer-Lindquist radius in meters.
+               photon_ring (float): The photon ring Boyer-Lindquist radius in meters.
+               isco_ring (float): The ISCO ring Boyer-Lindquist radius in meters.
+               object_cartesian_distance_from_bh_center (float):
+                   The object's Cartesian distance from the black hole's center in meters.
+               object_cartesian_distance_from_horizon (float):
+                   The object's Cartesian distance from the outer event horizon in meters.
+               fdl_velocity (float): The frame-dragging coordinate linear speed in meters-per-second.
+    """
     x_center, y_center, z_center = cartesian(bh_mass, distance, s_polar_angle, s_azimuthal_angle, a_star)
 
     outer_ev = outer_event_horizon_radius(bh_type, bh_mass, a_star, s_polar_angle, False)
@@ -4701,7 +5507,7 @@ def orbiting_object_xp_info_print(bh_type, bh_mass, a_star, distance, direction,
             print(Fore.YELLOW + f"Object's Orbit is IMPOSSIBLE!! (Over or Inside the {photon_text} Ring!):")
 
         print(f"{Fore.RED}{photon_text} Ring: {Fore.RESET}{length_unit_manager(cartesian_radius(bh_mass, photon_ring, a_star, s_polar_angle))} "
-            f"< {Fore.YELLOW}Object Distance From Horizon: {Fore.RESET}{length_unit_manager(object_cartesian_distance_from_bh_center)} "
+            f"< {Fore.YELLOW}Object Distance From Black Hole's Center: {Fore.RESET}{length_unit_manager(object_cartesian_distance_from_bh_center)} "
             f"< {Fore.LIGHTGREEN_EX}{isco_text} Ring: {Fore.RESET}{length_unit_manager(cartesian_radius(bh_mass, isco_ring, a_star, s_polar_angle))}.", end="\n")
 
     fda_velocity = 0 if bh_type in ["schw", "1"] else frame_dragging_angular_velocity(bh_mass, a_star, distance, gravitational_radius(bh_mass), s_polar_angle, False)
@@ -4712,7 +5518,6 @@ def orbiting_object_xp_info_print(bh_type, bh_mass, a_star, distance, direction,
             print(f"{Fore.LIGHTGREEN_EX}No Frame Dragging for a Schwarzschild Black Hole.{Fore.RESET}")
         elif bh_type in ["kerr", "2"]:
             print(f"{Fore.LIGHTGREEN_EX}Frame-dragging coordinate linear speed: {Fore.RESET}{speed_unit_manager(fdl_velocity)}.")
-        print(Fore.RED + "----------------------------------------" + Fore.RESET)
 
     return (
         x_center, y_center, z_center,
@@ -4722,7 +5527,37 @@ def orbiting_object_xp_info_print(bh_type, bh_mass, a_star, distance, direction,
         fdl_velocity
     )
 
-def orbiting_object_xp_draw(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, stationary_arrow, stationary_text, x_center, y_center, z_center, object):
+def orbiting_object_xp_draw(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, stationary_arrow, stationary_text, x_center, y_center, z_center, object) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Receives the black hole's type, mass, dimensionless spin parameter,
+    distance, orbital direction, polar and azimuthal angles,
+    and the stationary object's drawing elements and Cartesian coordinates from the function 'orbiting_object_xp_info_print()',
+    then replaces the stationary object with the orbiting object,
+    draws its orbital ring, directional arrow, and information text,
+    and converts the orbital ring's Cartesian coordinates into Boyer-Lindquist coordinates.
+
+    Args:
+        bh_type (str): The black hole's type ('schw' or 'kerr').
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        distance (float): The radial distance from the black hole's center in meters.
+        direction (str): The object's orbital direction ('prograde' or 'retrograde').
+        s_polar_angle (float): The orbiting object's polar angle in radians.
+        s_azimuthal_angle (float): The orbiting object's azimuthal angle in radians.
+        stationary_arrow: The stationary object's directional arrow.
+        stationary_text: The stationary object's information text.
+        x_center (float): The stationary object's Cartesian X coordinate in meters.
+        y_center (float): The stationary object's Cartesian Y coordinate in meters.
+        z_center (float): The stationary object's Cartesian Z coordinate in meters.
+        object (Poly3DCollection): The stationary object's surface.
+
+    Returns:
+        tuple:
+            containing 3 NumPy arrays:
+            distance_array (np.ndarray): An array of radial coordinates in meters.
+            theta_array (np.ndarray): An array of polar angles in radians.
+            phi_array (np.ndarray): An array of azimuthal angles in radians.
+    """
     #removing arrow and text
     for arrow in stationary_arrow:
         arrow.remove()
@@ -4816,13 +5651,32 @@ def orbiting_object_xp_draw(bh_type, bh_mass, a_star, distance, direction, s_pol
     ax.text(x_center + (x_text * (outer_ev / 2)) , y_center + (y_text * (outer_ev / 2)), z_center + (z_text * (outer_ev / 2)), f"{text} {round(np.degrees(s_polar_angle))}°: {length_unit_manager(object_cartesian_distance_from_bh_center)} from the Black Hole's Center.\n and {length_unit_manager(object_cartesian_distance_from_horizon)} from the Outer Horizon.\n {fd_text}",
             color=color, path_effects=[pe.withStroke(linewidth=2, foreground="white")], fontsize=10)
 
+    r_array, theta_array, phi_array = boyer_lindquist(bh_mass, a_star, x, y, z)
     ax.set_box_aspect([1, 1, 1])
     
     #show the object
     plt.pause(0.5)
 
+    return r_array, theta_array, phi_array
+
 #velocity calculators
-def frame_dragging_angular_velocity(bh_mass, a_star, distance, gravitational_radius, theta, show):
+def frame_dragging_angular_velocity(bh_mass, a_star, distance, gravitational_radius, theta, show) -> float:
+    """
+    Receives the black hole's mass, dimensionless spin parameter,
+    distance, gravitational radius, polar angle, and display option,
+    then calculates, prints, and returns the frame-dragging angular velocity.
+
+    Args:
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        distance (float): The radial distance from the black hole's center in meters.
+        gravitational_radius (float): The black hole's gravitational radius in meters.
+        theta (float): The polar angle in radians.
+        show (bool): Determines whether the frame-dragging information is displayed.
+
+    Returns:
+        float: The frame-dragging angular velocity in radians per second.
+    """
     if a_star != 0:
         #frame dragging orbital angular velocity calculation
         dimensionless_radius = distance / gravitational_radius
@@ -4836,7 +5690,7 @@ def frame_dragging_angular_velocity(bh_mass, a_star, distance, gravitational_rad
 
         part1 = (2 * a_star * dimensionless_radius) / A_metric_star
         part2 = c3 / (gravitational_constant * bh_mass)
-        l_omega = part1 * part2
+        l_omega:float = part1 * part2
 
         #frame drgging coordinate linear velocity calculation
         fdl_velocity = frame_dragging_linear_velocity(bh_mass, a_star, l_omega, distance, theta) #flag
@@ -4857,14 +5711,47 @@ def frame_dragging_angular_velocity(bh_mass, a_star, distance, gravitational_rad
             print()
 
         return l_omega
+    return 0
 
-def frame_dragging_linear_velocity(bh_mass, a_star, omega, radius, theta):
+def frame_dragging_linear_velocity(bh_mass, a_star, omega, radius, theta) -> float:
+    """
+    Receives the black hole's mass, dimensionless spin parameter,
+    frame-dragging angular velocity, radial distance, and polar angle,
+    then calculates and returns the frame-dragging linear velocity.
+
+    Args:
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        omega (float): The frame-dragging angular velocity in radians per second.
+        radius (float): The radial distance from the black hole's center in meters.
+        theta (float): The polar angle in radians.
+
+    Returns:
+        float: The frame-dragging linear velocity in meters-per-second.
+    """
     a = a_star * gravitational_radius(bh_mass)
     fdl_velocity = omega * np.sqrt((radius ** 2) + (a ** 2)) * np.sin(theta)
 
     return fdl_velocity
     
-def orbital_angular_velocity(bh_mass, a_star, gravitational_radius, distance, direction, show):
+def equatorial_orbital_angular_velocity(bh_mass, a_star, gravitational_radius, distance, direction, show) -> float:
+    """
+    Receives the black hole's mass, dimensionless spin parameter,
+    gravitational radius, orbital distance, orbital direction, and display option,
+    then calculates, prints, and returns the orbital angular velocity.
+
+    Args:
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        gravitational_radius (float): The black hole's gravitational radius in meters.
+        distance (float): The orbital distance from the black hole's center in meters.
+        direction (str): The object's orbital direction ('prograde' or 'retrograde').
+        show (bool): Determines whether the orbital angular velocity is displayed.
+
+    Returns:
+        float: The orbital angular velocity in radians-per-second.
+    """
+
     part1 = c3 / (gravitational_constant * bh_mass)
     dimensionless_radius = distance / gravitational_radius
     match a_star:
@@ -4877,37 +5764,89 @@ def orbital_angular_velocity(bh_mass, a_star, gravitational_radius, distance, di
 
                 case "retrograde":
                     omega = -part1 * (1 / (dimensionless_radius ** (3/2) - a_star))
+
     if show == True:
         print(Fore.LIGHTGREEN_EX + f"Orbital Angular Velocity: {Fore.LIGHTBLUE_EX} {omega:,.6f} rad/s" + Fore.RESET)
-        print()
     return omega
 
-def orbital_period(orbital_angular_velocity, show):
+def non_equatorial_orbital_angular_velocity(bh_mass, a_star, gravitational_radius, distance_array, theta_array, phi_array, direction, local_velocity, show):
+    ...
+def orbital_period(orbital_angular_velocity, show) -> float:
+    """
+    Receives the orbital angular velocity and display option,
+    then calculates, prints, and returns the orbital period.
+
+    Args:
+        orbital_angular_velocity (float): The orbital angular velocity in radians per second.
+        show (bool): Determines whether the orbital period is displayed.
+
+    Returns:
+        float: The orbital period in seconds.
+    """
     orbital_period = (2 * np.pi) / abs(orbital_angular_velocity)
     if show == True:
         print(Fore.LIGHTGREEN_EX + f"Orbital Period: {Fore.LIGHTBLUE_EX} {orbital_period:,.6f} Second/s" + Fore.RESET)
-        print()
     return orbital_period
 
-def orbital_frequensy(orbital_angular_velocity, show):
+def orbital_frequensy(orbital_angular_velocity, show) -> float:
+    """
+    Receives the orbital angular velocity and display option,
+    then calculates, prints, and returns the orbital frequency.
+
+    Args:
+        orbital_angular_velocity (float): The orbital angular velocity in radians per second.
+        show (bool): Determines whether the orbital frequency is displayed.
+
+    Returns:
+        float: The orbital frequency in revolutions-per-second.
+    """
     orbital_frequensy = abs(orbital_angular_velocity) / (2 * np.pi)
     if show == True:
         print(Fore.LIGHTGREEN_EX + f"Rotation rate around the Black Hole about: {Fore.LIGHTBLUE_EX} {orbital_frequensy:,.6f} Times per Second!" + Fore.RESET)
-        print()
     return orbital_frequensy
 
-def coordinate_orbital_velocity(orbital_angular_velocity, distance, show):
-    v_coordinate = abs(orbital_angular_velocity) * distance
+def coordinate_orbital_velocity(orbital_angular_velocity, distance, show) -> float:
+    """
+    Receives the orbital angular velocity, orbital distance, and display option,
+    then calculates, prints, and returns the coordinate orbital velocity
+    as measured by a distant observer.
+
+    Args:
+        orbital_angular_velocity (float): The orbital angular velocity in radians per second.
+        distance (float): The orbital distance from the black hole's center in meters.
+        show (bool): Determines whether the coordinate orbital velocity is displayed.
+
+    Returns:
+        float: The coordinate orbital velocity in meters-per-second.
+    """
+    v_coordinate = np.abs(orbital_angular_velocity) * distance
     if show == True:
         print(Fore.LIGHTGREEN_EX + f"Orbital Velocity (as seen by Distant Observer): {Fore.LIGHTBLUE_EX} {v_coordinate:,.6f} Meter/s per Second!" + Fore.RESET)
         print(Fore.LIGHTBLACK_EX + f"{speed_unit_manager(v_coordinate)}!" + Fore.RESET)
-        print()
     return v_coordinate
     
-def local_orbital_velocity(a_star, event_horizon_radius, orbital_angular_velocity, frame_dragging_angular_velocity, distance, gravitational_radius, show):
+def local_orbital_velocity(a_star, event_horizon_radius, orbital_angular_velocity, frame_dragging_angular_velocity, distance, gravitational_radius, show) -> float:
+    """
+    Receives the black hole's dimensionless spin parameter, event horizon radius,
+    orbital angular velocity, frame-dragging angular velocity, orbital distance,
+    gravitational radius, and display option,
+    then calculates, prints, and returns the local orbital velocity.
+
+    Args:
+        a_star (float): The black hole's dimensionless spin parameter.
+        event_horizon_radius (float): The event horizon radius in meters.
+        orbital_angular_velocity (float): The orbital angular velocity in radians per second.
+        frame_dragging_angular_velocity (float): The frame-dragging angular velocity in radians per second.
+        distance (float): The orbital distance from the black hole's center in meters.
+        gravitational_radius (float): The black hole's gravitational radius in meters.
+        show (bool): Determines whether the local orbital velocity is displayed.
+
+    Returns:
+        float: The local orbital velocity in meters-per-second.
+    """
     if distance - event_horizon_radius == 0:
         print(Fore.RED + f"there is NO Real Orbital Velocity at the Edge of the Event Horizon!!!" + Fore.RESET)
-        print()
+        return 0
     else:
         dimensionless_radius = distance / gravitational_radius
         if a_star == 0:
@@ -4928,41 +5867,84 @@ def local_orbital_velocity(a_star, event_horizon_radius, orbital_angular_velocit
 
             v_local = abs(((omega_rel) * (gravitational_radius) * np.sqrt(g_phiphi_star)) / (lapse_function))
 
-            if show == True:
-                print(Fore.LIGHTGREEN_EX + f"Real Orbital Velocity: {Fore.LIGHTBLUE_EX} {v_local:,.6f} Meter/s per Second!" + Fore.RESET)
-                print(Fore.LIGHTBLACK_EX + f"{speed_unit_manager(v_local)}!" + Fore.RESET)
-                print()
+        if show == True:
+            print(Fore.LIGHTGREEN_EX + f"Real Orbital Velocity: {Fore.LIGHTBLUE_EX} {v_local:,.6f} Meter/s per Second!" + Fore.RESET)
+            print(Fore.LIGHTBLACK_EX + f"{speed_unit_manager(v_local)}!" + Fore.RESET)
 
         return v_local
 
 #time
-def time_dilation(a_star, near_type, direction, bh_mass, distance, time, theta):
+def time_dilation(bh_type, bh_mass, a_star, xp_type, direction, distance, proper_time, theta, show) -> float | bool: 
+    """
+    Calculates the time dilation experienced by stationary or orbiting objects
+    near Schwarzschild and Kerr black holes, based on the black hole's mass,
+    spin parameter, and the object's position and motion.
 
+    Supports stationary observers and circularly orbiting objects, using
+    the Schwarzschild and Kerr spacetime metrics.
+
+    Args:
+        bh_type (str): The black hole type. Accepts 'schw' or '1'
+                    for a Schwarzschild black hole, and 'kerr' or '2'
+                    for a Kerr black hole.
+
+        bh_mass (float): The black hole's mass in kilograms.
+
+        a_star (float): The dimensionless spin parameter of the black hole.
+
+        xp_type (str): The object's experience type. Accepts '1' for
+                    a stationary object and '2' for an orbiting object.
+
+        direction (str): The orbital direction ('prograde' or 'retrograde')
+                        for circular orbits around Kerr black holes.
+
+        distance (float): The object's Boyer-Lindquist radial coordinate
+                        in meters.
+
+        proper_time (tuple): A tuple containing the proper time experienced
+                            by the object and its corresponding time unit.
+
+        theta (float): The object's polar angle in radians.
+
+        show (bool): Determines whether the calculated time dilation results
+                    are displayed.
+
+    Returns:
+        float: The elapsed coordinate time measured by a distant observer,
+            expressed in the same time unit as the input proper time.
+
+        bool: False if the selected position or configuration is invalid.
+    """
+    print(Fore.LIGHTMAGENTA_EX + f"Object's Time Dilation:", end="\n")
+    print(Fore.RED + "----------------------------------------" + Fore.RESET)
     #schwarschild black hole and stationary
-    if a_star == 0 and near_type == "stationary":
-        universe_time = time / (np.sqrt(1 - (2 * gravitational_constant * bh_mass) / (distance * c2)))
+    if bh_type in ["schw", "1"] and xp_type == "1":
+        universe_time = proper_time[0] / (np.sqrt(1 - (2 * gravitational_constant * bh_mass) / (distance * c2)))
 
+        if show:
+            print(Fore.LIGHTGREEN_EX + f"If the object spend {Fore.LIGHTBLUE_EX} {proper_time[0]:,.3f} {time_type_list[proper_time[1]]} {Fore.LIGHTGREEN_EX} near this Schwarzshild Black Hole while it's Stationary, then about {Fore.LIGHTBLUE_EX} {universe_time:,.3f} {time_type_list[proper_time[1]]} {Fore.LIGHTGREEN_EX} will pass in the universe!", end="\n")
+            print(Fore.LIGHTCYAN_EX + f"so it'll Time Travel about {Fore.LIGHTBLUE_EX} {universe_time - proper_time[0]:,.3f} {time_type_list[proper_time[1]]}" + Fore.RESET)           
     #schwarschild black hole and orbiting
-    elif a_star == 0 and near_type == "orbiting":
-        if distance >= r_isco(a_star, "", gravitational_radius(bh_mass),"", False):
-            print(Fore.LIGHTBLUE_EX + "You're outside of ISCO. Stable Circular Orbit." + Fore.RESET)
-            universe_time = time / (np.sqrt(1 - (3 * gravitational_constant * bh_mass) / (distance * c2)))
-        elif photon_sphere_radius(a_star, gravitational_radius(bh_mass), False) <= distance < r_isco(a_star, "", gravitational_radius(bh_mass),"", False):
-            print(Fore.LIGHTRED_EX + "You're Between Photon Sphere and ISCO. Circular Orbit Exists but is Unstable!!" + Fore.RESET)
-            universe_time = time / (np.sqrt(1 - (3 * gravitational_constant * bh_mass) / (distance * c2)))
-        else:
-            return False
-
+    elif bh_type in ["schw", "1"] and xp_type == "2":
+        universe_time = proper_time[0] / (np.sqrt(1 - (3 * gravitational_constant * bh_mass) / (distance * c2)))
+        if show:
+            print(Fore.LIGHTGREEN_EX + f"If the object spend {Fore.LIGHTBLUE_EX} {proper_time[0]:,.3f} {time_type_list[proper_time[1]]} {Fore.LIGHTGREEN_EX} near this Schwarzschild Black Hole while it's orbiting, then about {Fore.LIGHTBLUE_EX} {universe_time:,.3f} {time_type_list[proper_time[1]]} {Fore.LIGHTGREEN_EX} will pass in the universe!", end="\n")
+            print(Fore.LIGHTCYAN_EX + f"so it'll Time Travel about {Fore.LIGHTBLUE_EX} {universe_time - proper_time[0]:,.3f} {time_type_list[proper_time[1]]}" + Fore.RESET)
+    
     #kerr black hole and stationary
-    elif a_star != 0 and near_type == "stationary":
+    elif bh_type in ["kerr", "2"] and xp_type == "1":
         rho = (distance * c2) / (gravitational_constant * bh_mass)
         if distance >= outer_ergosphere_radius(bh_mass, a_star, theta, False):
-            universe_time = time / (np.sqrt(1 - (2 * rho) / ((rho ** 2) + (a_star ** 2) * (np.cos(np.radians(theta))) ** 2) ))
+            universe_time = proper_time[0] / (np.sqrt(1 - (2 * rho) / ((rho ** 2) + (a_star ** 2) * (np.cos(theta)) ** 2) ))
+
+            if show:
+                print(Fore.LIGHTGREEN_EX + f"If the object spend {Fore.LIGHTBLUE_EX} {proper_time[0]:,.3f} {time_type_list[proper_time[1]]} {Fore.LIGHTGREEN_EX} near this Kerr Black Hole while it's Stationary, then about {Fore.LIGHTBLUE_EX} {universe_time:,.3f} {time_type_list[proper_time[1]]} {Fore.LIGHTGREEN_EX} will pass in the universe!", end="\n")
+                print(Fore.LIGHTCYAN_EX + f"so it'll Time Travel about {Fore.LIGHTBLUE_EX} {universe_time - proper_time[0]:,.3f} {time_type_list[proper_time[1]]}" + Fore.RESET)   
         else:
             return False
 
     #kerr black hole and orbiting
-    elif a_star != 0 and near_type == "orbiting":
+    elif bh_type in ["schw", "2"] and xp_type == "2":
         #calculating dimensionless_radius
         #r*
         dimensionless_radius = distance / gravitational_radius(bh_mass)
@@ -4970,7 +5952,7 @@ def time_dilation(a_star, near_type, direction, bh_mass, distance, time, theta):
         #calculating kerr metric parameters(dimensionless)
 
         #Σ*
-        sigma_star = (dimensionless_radius ** 2) + ((a_star ** 2) * (np.cos(np.radians(theta)) ** 2))
+        sigma_star = (dimensionless_radius ** 2) + ((a_star ** 2) * (np.cos(theta) ** 2))
 
         #calculating kerr metric components
 
@@ -4978,41 +5960,42 @@ def time_dilation(a_star, near_type, direction, bh_mass, distance, time, theta):
         time_component = -(1 - ((2 * dimensionless_radius) / sigma_star))
 
         #gtΦ*
-        time_azimuthal_component = -(((2 * a_star) * (dimensionless_radius) * (np.sin(np.radians(theta)) ** 2)) / (sigma_star))
+        time_azimuthal_component = -(((2 * a_star) * (dimensionless_radius) * (np.sin(theta) ** 2)) / (sigma_star))
 
         #gΦΦ*
-        azimuthal_azimuthal_component = (np.sin(np.radians(theta)) ** 2) * ((dimensionless_radius ** 2) + (a_star ** 2) + (((2 * (a_star ** 2)) * (dimensionless_radius) * (np.sin(np.radians(theta)) ** 2)) / (sigma_star)))
+        azimuthal_azimuthal_component = (np.sin(theta) ** 2) * ((dimensionless_radius ** 2) + (a_star ** 2) + (((2 * (a_star ** 2)) * (dimensionless_radius) * (np.sin(theta) ** 2)) / (sigma_star)))
 
         #Ω*
         omega_star = orbital_angular_velocity(bh_mass, a_star, gravitational_radius(bh_mass), distance, direction, False) * ((gravitational_constant * bh_mass) / c3)
 
         ##calculating time dilation 
         try:
-            universe_time = time / np.sqrt(-((time_component) + (2 * time_azimuthal_component * omega_star) + (azimuthal_azimuthal_component * (omega_star ** 2))))
+            universe_time = proper_time[0] / np.sqrt(-((time_component) + (2 * time_azimuthal_component * omega_star) + (azimuthal_azimuthal_component * (omega_star ** 2))))
         except ValueError or ZeroDivisionError:
             print(Fore.RED + "This Orbit Is Not Physically Possible. No Timelike Circular Path Exists in This Region!" + Fore.RESET)
             return False
 
-        match direction:
-            case "prograde":
-                if distance >= r_isco(a_star, direction, gravitational_radius(bh_mass), "", False):
-                    print(Fore.LIGHTBLUE_EX + "You're outside of Inner ISCO. Stable Circular Orbit." + Fore.RESET)
-                elif photon_sphere_radius(a_star, gravitational_radius(bh_mass), False)[0] <= distance < r_isco(a_star, direction, gravitational_radius(bh_mass),"", False):
-                    print(Fore.LIGHTRED_EX + "You're Between Inner Photon Sphere and Inner ISCO. Circular Orbit Exists but is Unstable!!" + Fore.RESET)
-                else:
-                    print(Fore.RED + "You're inside the Inner Photon Sphere! No Stable Massive Circular Orbit!!! results are Hypothetical." + Fore.RESET)
-            case "retrograde":
-                if distance >= r_isco(a_star, direction, gravitational_radius(bh_mass), "", False):
-                    print(Fore.LIGHTBLUE_EX + "You're outside of Outer ISCO. Stable Circular Orbit." + Fore.RESET)
-                elif photon_sphere_radius(a_star, gravitational_radius(bh_mass), False)[0] <= distance < r_isco(a_star, direction, gravitational_radius(bh_mass),"", False):
-                    print(Fore.LIGHTRED_EX + "You're Between Outer Photon Sphere and Outer ISCO. Circular Orbit Exists but is Unstable!!" + Fore.RESET)
-                else:
-                    print(Fore.RED + "You're inside the Outer Photon Sphere! No Stable Massive Circular Orbit!!! results are Hypothetical." + Fore.RESET)
+        if show:
+            print(Fore.LIGHTGREEN_EX + f"If the object spend {Fore.LIGHTBLUE_EX} {proper_time[0]:,.3f} {time_type_list[proper_time[1]]} {Fore.LIGHTGREEN_EX} near this Kerr Black Hole while it's orbiting {direction.capitalize()}, then about {Fore.LIGHTBLUE_EX} {universe_time:,.3f} {time_type_list[proper_time[1]]} {Fore.LIGHTGREEN_EX} will pass in the universe!", end="\n")
+            print(Fore.LIGHTCYAN_EX + f"so it'll Time Travel about {Fore.LIGHTBLUE_EX} {universe_time - proper_time[0]:,.3f} {time_type_list[proper_time[1]]}" + Fore.RESET)
+
+            return False
 
     return universe_time
 
 #statistics saver
-def statistics(fieldname, value):
+def statistics(fieldname, value) -> None:
+    """
+    Receives a field name and its corresponding value,
+    then updates the black hole's statistics and saves them to a CSV file.
+
+    Args:
+        fieldname (str): The name of the statistics field to be updated.
+        value: The value to be assigned to the specified field.
+
+    Returns:
+        None: This function does not return a value.
+    """
     global bh_data, fieldnames
     # file_exists = os.path.exists(f"{bh_name}.csv")
 
