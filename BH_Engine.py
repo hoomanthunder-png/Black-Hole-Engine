@@ -12,7 +12,7 @@ plt.show(block=False)
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 
-print(Fore.MAGENTA + "Black Hole Engine. Version = 17.677" + Fore.RESET)
+print(Fore.MAGENTA + "Black Hole Engine. Version = 17.94" + Fore.RESET)
 print()
 
 
@@ -2801,10 +2801,8 @@ def object_velocities_print(bh_type, bh_mass, a_star, distance, direction, equat
         print()
         equatorial_local_orbital_velocity(a_star, outer_event_horizon_radius(bh_type, bh_mass, a_star, np.radians(90), False), equatorial_orbital_angular_velocity(bh_mass, a_star, distance, direction, False), frame_dragging_angular_velocity(bh_mass, a_star, distance, np.radians(90)), distance, gravitational_radius(bh_mass), True)
     else:
-        E, ell, q, radial_stability = spherical_kerr_orbit_constants(bh_mass, a_star, direction, distance, theta_array, True)
-        print(non_equatorial_orbital_angular_velocity_conserved_Lz(bh_mass, a_star, direction, ell, distance_array, theta_array, phi_array, True))
-        # non_equatorial_orbital_angular_velocity(bh_mass, a_star, direction, distance_array, theta_array, phi_array, True)
-        # print()
+        non_equatorial_orbital_angular_velocity_conserved_Lz(bh_mass, a_star, distance, direction, distance_array, theta_array, phi_array, True)
+        print()
         # orbital_period(non_equatorial_orbital_angular_velocity(bh_mass, a_star, direction, distance_array, theta_array, phi_array, False), phi_array, True)
         # print()
         # orbital_frequensy(non_equatorial_orbital_angular_velocity(bh_mass, a_star, direction, distance_array, theta_array, phi_array, False), phi_array, True)
@@ -3017,7 +3015,100 @@ def polar_isco_equation(bh_mass, a_star, radius) -> float:
     result = ((radius ** 3) * (((radius ** 2) * (radius - (6 * m))) + ((a ** 2) * ((3 * radius) + (4 * m))))) + ((a ** 4) * (((3 * radius) * (radius - (2 * m))) + (a ** 2)))
 
     return result
-    
+
+def spherical_kerr_orbit_constants(bh_mass, a_star, direction, distance, theta_array) -> float:
+    """
+    Calculates the dimensionless axial angular momentum of a spherical Kerr reference orbit
+    by solving the radial and polar potential equations simultaneously.
+
+    Args:
+        bh_mass (int): The pre-validated black hole's mass in kilograms.
+        a_star (float): The pre-validated black hole's dimensionless spin parameter.
+        direction (str): The orbital direction ('prograde' or 'retrograde').
+        distance (float): The radial coordinate of the spherical orbit in meters.
+        theta_array (np.ndarray): The polar coordinate array of the prescribed orbital path in radians.
+
+    Returns:
+        float: The dimensionless axial angular momentum.
+        np.nan: Returned if no valid spherical orbit solution is found.
+    """
+
+    #converting the polar coordinate array to numpy
+    theta_array = np.asarray(theta_array, dtype=float)
+
+    #extracting the polar motion range
+    theta_min = np.min(theta_array)
+    theta_max = np.max(theta_array)
+
+    #checking the polar symmetry of the prescribed path
+    if not np.isclose(theta_max, np.pi - theta_min, rtol=0, atol=1e-3):
+        return np.nan
+
+    #calculating the spherical orbit parameters
+    dimensionless_radius = distance / gravitational_radius(bh_mass)
+
+    #determining the polar turning angle
+    theta_turn = theta_min
+
+    #setting the orbital direction
+    direction_sign = 1.0 if direction == "prograde" else -1.0
+
+    #generating initial guesses
+    if dimensionless_radius > 3:
+        initial_energy = np.sqrt(((dimensionless_radius - 2) ** 2) / (dimensionless_radius * (dimensionless_radius - 3)))
+        initial_angular_momentum = dimensionless_radius / np.sqrt(dimensionless_radius - 3)
+        initial_dimensionless_axial_angular_momentum = direction_sign * initial_angular_momentum * np.sin(theta_turn)
+        initial_dimensionless_carter_constant = (initial_angular_momentum ** 2) - (initial_dimensionless_axial_angular_momentum ** 2)
+        initial_guesses = [[initial_energy, initial_dimensionless_axial_angular_momentum, initial_dimensionless_carter_constant]]
+    else:
+        initial_guesses = [[1.0, direction_sign * 5.0, 10.0], [2.0, direction_sign * 5.0, 20.0], [3.0, direction_sign * 7.0, 30.0], [0.8, direction_sign * 3.0, 10.0]]
+
+    #defining the radial potential equations
+    def radial_equations(specific_orbital_energy, dimensionless_axial_angular_momentum, carter_constant):
+        delta = (dimensionless_radius ** 2) - (2 * dimensionless_radius) + (a_star ** 2)
+        radial_potential_term = specific_orbital_energy * ((dimensionless_radius ** 2) + (a_star ** 2)) - (a_star * dimensionless_axial_angular_momentum)
+        radial_potential_constant = ((dimensionless_axial_angular_momentum - (a_star * specific_orbital_energy)) ** 2) + carter_constant
+        radial_potential = (radial_potential_term ** 2) - (delta * ((dimensionless_radius ** 2) + radial_potential_constant))
+        radial_derivative = (4 * dimensionless_radius * specific_orbital_energy * radial_potential_term) - (2 * (dimensionless_radius - 1) * (dimensionless_radius ** 2 + radial_potential_constant)) - (2 * dimensionless_radius * delta)
+        return radial_potential, radial_derivative
+
+    #defining the spherical orbit equations
+    def spherical_orbit_equations(constants):
+        specific_orbital_energy, dimensionless_axial_angular_momentum, carter_constant = constants
+        radial_potential, radial_derivative = radial_equations(specific_orbital_energy, dimensionless_axial_angular_momentum, carter_constant)
+
+        #calculating the polar potential
+        if np.isclose(theta_turn, 0, atol=1e-8):
+            polar_potential = carter_constant - (a_star ** 2) * (1 - (specific_orbital_energy ** 2))
+        else:
+            polar_potential = carter_constant - (np.cos(theta_turn) ** 2) * ((a_star ** 2) * (1 - (specific_orbital_energy ** 2)) + (dimensionless_axial_angular_momentum ** 2) / (np.sin(theta_turn) ** 2))
+
+        #normalizing the spherical orbit equations
+        return radial_potential / (dimensionless_radius ** 4), radial_derivative / (dimensionless_radius ** 3), polar_potential / max(1, dimensionless_radius ** 2)
+
+    #solving the spherical orbit equations
+    result = None
+
+    for initial_guess in initial_guesses:
+        candidate = opt.root(spherical_orbit_equations, initial_guess)
+
+        if candidate.success and np.all(np.isfinite(candidate.x)) and np.allclose(spherical_orbit_equations(candidate.x), 0, rtol=0, atol=1e-8) and direction_sign * candidate.x[1] > 0:
+            result = candidate
+            break
+
+    #handling the failure to find a valid solution
+    if result is None:
+        return np.nan
+
+    #extracting the spherical orbit constants
+    specific_orbital_energy, dimensionless_axial_angular_momentum, carter_constant = result.x
+
+    #checking the physical validity of the solution
+    if (not np.all(np.isfinite([specific_orbital_energy, dimensionless_axial_angular_momentum, carter_constant]))) or (not np.allclose(spherical_orbit_equations([specific_orbital_energy, dimensionless_axial_angular_momentum, carter_constant]), 0, rtol=0, atol=1e-8)) or (carter_constant < -1e-8) or (direction_sign * dimensionless_axial_angular_momentum <= 0):
+        return np.nan
+
+    return dimensionless_axial_angular_momentum
+
 #black hole main structure
 def gravitational_radius(bh_mass) -> float:
     """
@@ -5826,7 +5917,7 @@ def equatorial_orbital_angular_velocity(bh_mass, a_star, distance, direction, sh
         show (bool): Determines whether the orbital angular velocity is displayed.
 
     Returns:
-        float: The orbital angular velocity in radians-per-second.
+        omega (float): The orbital angular velocity in radians-per-second.
     """
 
     part1 = c3 / (gravitational_constant * bh_mass)
@@ -5846,667 +5937,138 @@ def equatorial_orbital_angular_velocity(bh_mass, a_star, distance, direction, sh
         print(Fore.LIGHTGREEN_EX + f"Orbital Angular Velocity: {Fore.LIGHTBLUE_EX} {omega:,.6f} rad/s" + Fore.RESET)
     return omega
 
-def non_equatorial_orbital_angular_velocity(bh_mass, a_star, direction, distance_array, theta_array, phi_array, ell, show) -> np.ndarray | None:
+def non_equatorial_orbital_angular_velocity_conserved_Lz(bh_mass, a_star, distance, direction, distance_array, theta_array, phi_array, show) -> np.ndarray | float:
     """
-    Receives the black hole's mass, dimensionless spin parameter, orbital direction,
-    radial, polar and azimuthal coordinate arrays, dimensionless axial angular momentum,
-    and display option, then calculates and returns the coordinate orbital angular
-    velocity along the prescribed non-equatorial path around a Kerr black hole.
+    Calculates the coordinate orbital angular velocity at every point along a
+    prescribed non-equatorial circular path around a Kerr black hole,
+    assuming conserved dimensionless axial angular momentum.
 
-    The angular velocity is calculated using the conservation of axial angular
-    momentum and the normalization condition of the object's four-velocity.
+    The dimensionless axial angular momentum is calculated internally using
+    the spherical Kerr orbit constants.
 
     Args:
         bh_mass (int): The black hole's mass in kilograms.
         a_star (float): The black hole's dimensionless spin parameter.
+        distance (float): The constant orbital radius in meters.
         direction (str): The orbital direction ('prograde' or 'retrograde').
-        distance_array (np.ndarray): The radial coordinates along the orbital path in meters.
-        theta_array (np.ndarray): The polar coordinates along the orbital path in radians.
-        phi_array (np.ndarray): The azimuthal coordinates along the orbital path in radians.
-        ell (float): The dimensionless conserved axial angular momentum (L_z / m).
-        show (bool): Determines whether the calculated angular velocity is displayed.
+        distance_array (np.ndarray): The radial coordinates along the prescribed path, in meters.
+        theta_array (np.ndarray): The polar coordinates along the prescribed path, in radians.
+        phi_array (np.ndarray): The azimuthal coordinates along the prescribed path, in radians.
+        show (bool): Determines whether the average angular velocity is displayed.
 
     Returns:
-        np.ndarray | None: Contains the coordinate orbital angular velocity
-                           at each point along the prescribed path in radians per second,
-                           or None if no valid angular velocity can be calculated.
+        np.ndarray: The coordinate orbital angular velocity at every path point,
+                    in radians per second.
+        float: Returns np.nan if the prescribed path is physically impossible
+            or if any point along the path has no valid solution.
     """
-
-    #converting inputs to numpy arrays
+    #calculating the dimensionless axial angular momentum
+    dimensionless_axial_angular_momentum = spherical_kerr_orbit_constants(bh_mass, a_star, distance, direction, theta_array)
+    
+    #converting the coordinate arrays to numpy
     distance_array = np.asarray(distance_array, dtype=float)
     theta_array = np.asarray(theta_array, dtype=float)
     phi_array = np.unwrap(np.asarray(phi_array, dtype=float))
 
-    #validating input arrays
-    if not (
-        len(distance_array) == len(theta_array) == len(phi_array)
-    ) or len(distance_array) < 2:
-
-        print(Fore.LIGHTRED_EX + "Error: Invalid path arrays." + Fore.RESET)
-        return None
-
-    if direction not in ("prograde", "retrograde"):
-
-        print(Fore.LIGHTRED_EX + "Error: Invalid orbital direction." + Fore.RESET)
-        return None
-
-    #calculating the Kerr spin parameter
-    r_g = gravitational_radius(bh_mass)
-    a = a_star * r_g
-
-    #calculating Kerr metric parameters
-    sigma = distance_array ** 2 + a ** 2 * np.cos(theta_array) ** 2
-
-    delta = (
-        distance_array ** 2
-        - 2 * r_g * distance_array
-        + a ** 2
-    )
-
-    A_metric = (
-        (distance_array ** 2 + a ** 2) ** 2
-        - a ** 2 * delta * np.sin(theta_array) ** 2
-    )
-
-    #calculating radial derivatives
-    sigma_r = 2 * distance_array
-
-    delta_r = 2 * (distance_array - r_g)
-
-    A_metric_r = (
-        4 * distance_array * (distance_array ** 2 + a ** 2)
-        - a ** 2 * delta_r * np.sin(theta_array) ** 2
-    )
-
-    #calculating radial derivatives of metric components
-    g_tt_r = (
-        2 * r_g * (sigma - distance_array * sigma_r)
-        / sigma ** 2
-    )
-
-    g_t_phi_r = (
-        -2 * r_g * a * np.sin(theta_array) ** 2
-        * (sigma - distance_array * sigma_r)
-        / sigma ** 2
-    )
-
-    g_phi_phi_r = (
-        np.sin(theta_array) ** 2
-        * (A_metric_r * sigma - A_metric * sigma_r)
-        / sigma ** 2
-    )
-
-    g_theta_theta_r = sigma_r
-
-    #calculating the inverse radial metric component
-    g_rr_inverse = delta / sigma
-
-    #calculating required Christoffel symbols
-    gamma_r_tt = -0.5 * g_rr_inverse * g_tt_r
-
-    gamma_r_t_phi = -0.5 * g_rr_inverse * g_t_phi_r
-
-    gamma_r_phi_phi = -0.5 * g_rr_inverse * g_phi_phi_r
-
-    gamma_r_theta_theta = -0.5 * g_rr_inverse * g_theta_theta_r
-
-    #calculating the polar path derivative
-    theta_phi_gradient = np.gradient(theta_array, phi_array)
-
-    #calculating Kerr metric components
-    g_tt = -(1 - (2 * r_g * distance_array / sigma))
-
-    g_t_phi = (
-        -2 * r_g * a * distance_array
-        * np.sin(theta_array) ** 2
-        / sigma
-    )
-
-    g_phi_phi = (
-        A_metric * np.sin(theta_array) ** 2
-        / sigma
-    )
-
-    #calculating ZAMO angular velocity
-    omega_zamo = -c * g_t_phi / g_phi_phi
-
-    #==================================================
-    # TIMELIKE FEASIBILITY ANALYSIS
-    #==================================================
-
-    #constructing the timelike quadratic inequality
-    timelike_A = (
-        g_phi_phi
-        + sigma * theta_phi_gradient ** 2
-    )
-
-    timelike_B = 2 * g_t_phi
-
-    timelike_C = g_tt
-
-    #calculating the discriminant
-    timelike_discriminant = (
-        timelike_B ** 2
-        - 4 * timelike_A * timelike_C
-    )
-
-    #checking points with a valid timelike angular velocity range
-    timelike_valid = (
-        (timelike_discriminant > 0)
-        & (timelike_A > 0)
-    )
-
-    timelike_invalid_indices = np.flatnonzero(~timelike_valid)
-
-    print("\n--- Timelike Feasibility Analysis ---")
-
-    print(f"Total Points: {len(distance_array)}")
-
-    print(f"Timelike Feasible Points: {np.count_nonzero(timelike_valid)}")
-
-    print(f"Timelike Infeasible Points: {len(timelike_invalid_indices)}")
-
-    print(
-        f"Minimum Discriminant: "
-        f"{np.min(timelike_discriminant):.12e}"
-    )
-
-    print(
-        f"Maximum Discriminant: "
-        f"{np.max(timelike_discriminant):.12e}"
-    )
-
-    #calculating allowed angular velocity ranges
-    timelike_lower = np.full_like(distance_array, np.nan)
-
-    timelike_upper = np.full_like(distance_array, np.nan)
-
-    timelike_lower[timelike_valid] = (
-        -timelike_B[timelike_valid]
-        - np.sqrt(timelike_discriminant[timelike_valid])
-    ) / (2 * timelike_A[timelike_valid])
-
-    timelike_upper[timelike_valid] = (
-        -timelike_B[timelike_valid]
-        + np.sqrt(timelike_discriminant[timelike_valid])
-    ) / (2 * timelike_A[timelike_valid])
-
-    print("\n--- Infeasible Timelike Points ---")
-
-    for i in timelike_invalid_indices:
-
-        print(
-            f"Index: {i} | "
-            f"Radius: {distance_array[i]:.6f} m | "
-            f"Theta: {theta_array[i]:.8f} rad | "
-            f"Discriminant: {timelike_discriminant[i]:.12e}"
-        )
-
-    print("\n--- Allowed Timelike Angular Velocity Ranges ---")
-
-    for i in np.flatnonzero(timelike_valid):
-
-        print(
-            f"Index: {i} | "
-            f"Lower: {timelike_lower[i] * c:.8e} rad/s | "
-            f"Upper: {timelike_upper[i] * c:.8e} rad/s"
-        )
-
-    #==================================================
-    # RADIAL ACCELERATION AND ORBITAL ANGULAR VELOCITY
-    #==================================================
-
-    #calculating quadratic equation coefficients
-    coefficient_A = (
-        gamma_r_phi_phi
-        + gamma_r_theta_theta * theta_phi_gradient ** 2
-    )
-
-    coefficient_B = 2 * gamma_r_t_phi
-
-    coefficient_C = gamma_r_tt
+    #checking the coordinate arrays
+    if (len(distance_array) < 2) or (len(distance_array) != len(theta_array)) or (len(distance_array) != len(phi_array)) or (not np.all(np.isfinite(distance_array))) or (not np.all(np.isfinite(theta_array))) or (not np.all(np.isfinite(phi_array))) or np.any(np.diff(phi_array) == 0):
+        print(f"{Fore.LIGHTCYAN_EX} non_equatorial orbital angular velocity calculator says:{Fore.LIGHTRED_EX} This orbit is not physically possible. choose diffrent options")
+        return np.nan
     
-    
-    #initializing the orbital angular velocity array
-    omega = np.full_like(distance_array, np.nan, dtype=float)
-
-    #calculating the independent timelike angular velocity intervals
-    timelike_A = g_phi_phi + sigma * theta_phi_gradient ** 2
-    timelike_B = 2 * g_t_phi
-    timelike_C = g_tt
-
-    timelike_discriminant = (
-        timelike_B ** 2
-        - 4 * timelike_A * timelike_C
-    )
-
-    #collecting detailed diagnostic information
-    with open("Radial_Timelike_Comparison.txt", "w") as file:
-
-        file.write("========== RADIAL ROOT / TIMELIKE COMPARISON ==========\n")
-
-        for i in range(len(distance_array)):
-
-            file.write(f"\n\n========== INDEX {i} ==========\n")
-
-            file.write(f"Theta: {theta_array[i]:.12e}\n")
-            file.write(f"Theta Gradient: {theta_phi_gradient[i]:.12e}\n")
-
-            #calculating the allowed timelike interval
-            if timelike_A[i] > 0 and timelike_discriminant[i] > 0:
-
-                sqrt_D = np.sqrt(timelike_discriminant[i])
-
-                omega_lower = (
-                    -timelike_B[i] - sqrt_D
-                ) / (2 * timelike_A[i])
-
-                omega_upper = (
-                    -timelike_B[i] + sqrt_D
-                ) / (2 * timelike_A[i])
-
-                file.write("Timelike Interval: EXISTS\n")
-                file.write(f"Lower Bound: {omega_lower:.12e}\n")
-                file.write(f"Upper Bound: {omega_upper:.12e}\n")
-
-            else:
-                omega_lower = np.nan
-                omega_upper = np.nan
-
-                file.write("Timelike Interval: DOES NOT EXIST\n")
-
-            #solving the radial acceleration equation
-            roots = np.roots([
-                coefficient_A[i],
-                coefficient_B[i],
-                coefficient_C[i]
-            ])
-
-            real_roots = roots[
-                np.isclose(roots.imag, 0, atol=1e-10)
-            ].real
-
-            file.write(f"Real Radial Roots: {len(real_roots)}\n")
-
-            valid_roots = []
-
-            for root_number, root in enumerate(real_roots):
-
-                #calculating the four-velocity norm
-                norm = (
-                    g_tt[i]
-                    + 2 * g_t_phi[i] * root
-                    + g_phi_phi[i] * root ** 2
-                    + sigma[i] * (theta_phi_gradient[i] * root) ** 2
-                )
-
-                file.write(f"\nRoot {root_number + 1}: {root:.12e}\n")
-                file.write(f"Four-Velocity Norm: {norm:.12e}\n")
-
-                if np.isfinite(omega_lower) and np.isfinite(omega_upper):
-
-                    inside_interval = omega_lower < root < omega_upper
-
-                    file.write(
-                        f"Inside Timelike Interval: {inside_interval}\n"
-                    )
-
-                if norm < 0:
-                    valid_roots.append(root)
-
-            #selecting orbital direction relative to ZAMO
-            if direction == "prograde":
-
-                selected_roots = [
-                    root for root in valid_roots
-                    if root > omega_zamo[i] / c
-                ]
-
-            else:
-
-                selected_roots = [
-                    root for root in valid_roots
-                    if root < omega_zamo[i] / c
-                ]
-
-            file.write(f"\nTimelike Radial Roots: {len(valid_roots)}\n")
-            file.write(f"Roots Matching Direction: {len(selected_roots)}\n")
-
-            if selected_roots:
-
-                selected_root = selected_roots[0]
-                omega[i] = selected_root * c
-
-                file.write(f"Selected Root: {selected_root:.12e}\n")
-
-            else:
-                file.write("Selected Root: NONE\n")
-
-        file.write("\n========== END OF REPORT ==========\n")
-
-    #==================================================
-    # FINAL RESULTS
-    #==================================================
-
-    invalid_indices = np.flatnonzero(~np.isfinite(omega))
-
-    print("\n--- Orbital Angular Velocity Results ---")
-
-    print(f"Total Points: {len(distance_array)}")
-
-    print(f"Valid Angular Velocity Points: {np.count_nonzero(np.isfinite(omega))}")
-
-    print(f"Invalid Angular Velocity Points: {len(invalid_indices)}")
-
-    for i in invalid_indices:
-
-        print(
-            f"Index: {i} | "
-            f"Radius: {distance_array[i]:.6f} m | "
-            f"Theta: {theta_array[i]:.8f} rad"
-        )
-
-    #checking whether any valid angular velocity exists
-    if not np.any(np.isfinite(omega)):
-
-        print(
-            Fore.LIGHTRED_EX
-            + "Error: No valid orbital angular velocity could be calculated."
-            + Fore.RESET
-        )
-
-        return None
-
-    #calculating the mean of valid angular velocities
-    average_omega = np.nanmean(omega)
-
-    if show == True:
-
-        print(
-            Fore.LIGHTGREEN_EX
-            + f"Average Orbital Angular Velocity: "
-            + Fore.LIGHTBLUE_EX
-            + f"{average_omega:,.6f} rad/s"
-            + Fore.RESET
-        )
-
-    return omega
-
-def spherical_kerr_orbit_constants(bh_mass, a_star, direction, distance, theta_array, show) -> tuple[float, float, float, float]:
-    """
-    Receives the black hole's mass, dimensionless spin parameter, orbital direction,
-    radial distance, polar coordinate array, and display option,
-    then calculates and returns the conserved orbital energy,
-    dimensionless axial angular momentum, Carter constant,
-    and radial stability indicator of a spherical Kerr orbit.
-
-    Args:
-        bh_mass (int): The black hole's mass in kilograms.
-        a_star (float): The black hole's dimensionless spin parameter.
-        direction (str): The orbital direction ('prograde' or 'retrograde').
-        distance (float): The radial distance from the black hole's center in meters.
-        theta_array (np.ndarray): The polar coordinates along the prescribed
-                                  orbital path in radians.
-        show (bool): Determines whether the calculated orbital constants are displayed.
-
-    Returns:
-        tuple: Contains four calculated values:
-               E (float): The conserved orbital energy per unit rest mass.
-               ell (float): The dimensionless conserved axial angular momentum.
-               q (float): The dimensionless Carter constant.
-               radial_second_derivative (float):
-                   The second derivative of the radial potential,
-                   used to evaluate the radial stability of the spherical orbit.
-    """
-    #converting the polar angle array to a numpy array
-    theta_array = np.asarray(theta_array, dtype=float)
-
-    #extracting the polar motion range
-    theta_min = np.min(theta_array)
-    theta_max = np.max(theta_array)
-
-    #checking the polar symmetry of the prescribed orbit
-    if not np.isclose(theta_max, np.pi - theta_min, rtol=0, atol=1e-3):
-        raise ValueError("The prescribed orbit is incompatible with a spherical Kerr reference orbit.")
-
-    #calculating the spherical orbit parameters
-    m = gravitational_radius(bh_mass)
-    r0 = distance
-    x0 = r0 / m
-    alpha = a_star
-
-    #determining the polar turning angle
-    theta_turn = theta_min
-
-    #setting the orbital direction
-    direction_sign = 1.0 if direction == "prograde" else -1.0
-
-    #printing the orbital parameters
-    print(f"r/m = {x0:.6f} | r = {r0:.6e} m | m = {m:.6e} m")
-
-    #generating initial guesses
-    if x0 > 3:
-        E0 = np.sqrt((x0 - 2) ** 2 / (x0 * (x0 - 3)))
-        j0 = x0 / np.sqrt(x0 - 3)
-        ell0 = direction_sign * j0 * np.sin(theta_turn)
-        q0 = j0 ** 2 - ell0 ** 2
-        initial_guesses = [[E0, ell0, q0]]
-    else:
-        initial_guesses = [[1.0, direction_sign * 5.0, 10.0], [2.0, direction_sign * 5.0, 20.0], [3.0, direction_sign * 7.0, 30.0], [0.8, direction_sign * 3.0, 10.0]]
-
-    #defining the radial potential equations
-    def radial_equations(E, ell, q):
-
-        delta = x0 ** 2 - 2 * x0 + alpha ** 2
-        p = E * (x0 ** 2 + alpha ** 2) - alpha * ell
-        b = (ell - alpha * E) ** 2 + q
-
-        radial_potential = p ** 2 - delta * (x0 ** 2 + b)
-
-        radial_derivative = (4 * x0 * E * p - 2 * (x0 - 1) * (x0 ** 2 + b) - 2 * x0 * delta)
-
-        return radial_potential, radial_derivative
-
-    #defining the spherical orbit equations
-    def spherical_orbit_equations(constants):
-
-        E, ell, q = constants
-
-        radial_potential, radial_derivative = radial_equations(E, ell, q)
-
-        #calculating the polar potential
-        if np.isclose(theta_turn, 0, atol=1e-8):
-            polar_potential = q - alpha ** 2 * (1 - E ** 2)
-        else:
-            polar_potential = q - (np.cos(theta_turn) ** 2 * (alpha ** 2 * (1 - E ** 2) + ell ** 2 / np.sin(theta_turn) ** 2))
-
-        #normalizing the spherical orbit equations
-        return (radial_potential / x0 ** 4, radial_derivative / x0 ** 3, polar_potential / max(1, x0 ** 2))
-
-    #solving the spherical orbit equations
-    result = None
-
-    for initial_guess in initial_guesses:
-        candidate = opt.root(spherical_orbit_equations, initial_guess)
-        if candidate.success and np.all(np.isfinite(candidate.x)) and np.allclose(spherical_orbit_equations(candidate.x), 0, rtol=0, atol=1e-8) and direction_sign * candidate.x[1] > 0:
-            result = candidate
-            break
-
-    if result is None:
-        raise ValueError("Failed to solve the spherical Kerr orbit equations.")
-
-    #extracting the spherical orbit constants
-    E, ell, q = result.x
-
-    #calculating the second radial derivative
-    delta = x0 ** 2 + alpha ** 2 - 2 * x0
-    p = E * (x0 ** 2 + alpha ** 2) - alpha * ell
-    b = (ell - alpha * E) ** 2 + q
-
-    radial_second_derivative = (4 * E * p + 8 * E ** 2 * x0 ** 2 - 2 * (x0 ** 2 + b) - 8 * x0 * (x0 - 1) - 2 * delta)
-
-    #checking the physical validity of the spherical orbit constants
-    residuals = spherical_orbit_equations([E, ell, q])
-
-    if not np.all(np.isfinite([E, ell, q])):
-        raise ValueError("The spherical orbit constants are not finite.")
-
-    if not np.allclose(residuals, 0, rtol=0, atol=1e-8):
-        raise ValueError("The spherical Kerr orbit solution is not accurate enough.")
-
-    if q < -1e-8:
-        raise ValueError("The spherical orbit has an invalid Carter constant.")
-
-    if direction_sign * ell < 0:
-        raise ValueError("The spherical orbit direction is incompatible with the selected direction.")
-
-    #displaying the spherical orbit constants
-    if show:
-        print(f"Specific Energy: {E}")
-        print(f"Dimensionless Angular Momentum: {ell}")
-        print(f"Dimensionless Carter Constant: {q}")
-        print(f"Radial Stability Indicator: {radial_second_derivative}")
-
-    return E, ell, q, radial_second_derivative
-
-def non_equatorial_orbital_angular_velocity_conserved_Lz(bh_mass, a_star, direction, ell, distance_array, theta_array, phi_array, show) -> np.ndarray | None:
-    """
-    Receives the black hole's mass, dimensionless spin parameter, orbital direction,
-    dimensionless axial angular momentum, radial, polar, and azimuthal coordinate arrays,
-    and display option, then calculates and returns the coordinate orbital angular
-    velocity along a prescribed non-equatorial path around a Kerr black hole,
-    assuming conserved axial angular momentum.
-
-    Args:
-        bh_mass (int): The black hole's mass in kilograms.
-        a_star (float): The black hole's dimensionless spin parameter.
-        direction (str): The orbital direction ('prograde' or 'retrograde').
-        ell (float): The dimensionless conserved axial angular momentum.
-        distance_array (np.ndarray): The radial coordinates in meters.
-        theta_array (np.ndarray): The polar coordinates in radians.
-        phi_array (np.ndarray): The azimuthal coordinates in radians.
-        show (bool): Determines whether the calculated angular velocity is displayed.
-
-    Returns:
-        np.ndarray | None: The coordinate orbital angular velocity array in radians
-                           per second. Returns None if no valid solution can be calculated.
-    """
-
-    #converting inputs to numpy arrays
-    distance_array = np.asarray(distance_array, dtype=float)
-    theta_array = np.asarray(theta_array, dtype=float)
-    phi_array = np.unwrap(np.asarray(phi_array, dtype=float))
-
-    #validating inputs
-    if direction not in ("prograde", "retrograde"):
-        return None
-
-    if not np.isfinite(float(bh_mass)) or bh_mass <= 0 or not np.isfinite(a_star) or abs(a_star) > 1 or not np.isfinite(ell):
-        return None
-
-    if distance_array.ndim != 1 or theta_array.ndim != 1 or phi_array.ndim != 1:
-        return None
-
-    if len(distance_array) < 2 or len(distance_array) != len(theta_array) or len(theta_array) != len(phi_array):
-        return None
-
-    if not np.all(np.isfinite(distance_array)) or not np.all(np.isfinite(theta_array)) or not np.all(np.isfinite(phi_array)):
-        return None
-
-    if np.any(distance_array <= 0) or np.any(theta_array <= 0) or np.any(theta_array >= np.pi):
-        return None
-
-    #checking the azimuthal coordinate
-    phi_difference = np.diff(phi_array)
-
-    if not (np.all(phi_difference > 0) or np.all(phi_difference < 0)):
-        return None
-
     #calculating the kerr spin parameter
     a = a_star * gravitational_radius(bh_mass)
 
-    #checking the event horizon
-    event_horizon = gravitational_radius(bh_mass) + np.sqrt(gravitational_radius(bh_mass) ** 2 - a ** 2)
-
-    if np.any(distance_array <= event_horizon):
-        return None
-
     #calculating the kerr metric parameters
-    sigma = distance_array ** 2 + a ** 2 * np.cos(theta_array) ** 2
-    delta = distance_array ** 2 - 2 * gravitational_radius(bh_mass) * distance_array + a ** 2
-    A_metric = (distance_array ** 2 + a ** 2) ** 2 - a ** 2 * delta * np.sin(theta_array) ** 2
+    sigma = (distance_array ** 2) + ((a ** 2) * (np.cos(theta_array) ** 2))
+    delta = (distance_array ** 2) - (2 * gravitational_radius(bh_mass) * distance_array) + (a ** 2)
+    metric_A = ((distance_array ** 2) + (a ** 2)) ** 2 - ((a ** 2) * delta * (np.sin(theta_array) ** 2))
 
     #calculating the kerr metric components
-    g_tt = -(1 - (2 * gravitational_radius(bh_mass) * distance_array / sigma))
-    g_t_phi = -2 * gravitational_radius(bh_mass) * a * distance_array * np.sin(theta_array) ** 2 / sigma
-    g_phi_phi = A_metric * np.sin(theta_array) ** 2 / sigma
+    g_tt = -(1 - ((2 * gravitational_radius(bh_mass) * distance_array) / sigma))
+    g_t_phi = (-2 * gravitational_radius(bh_mass) * a * distance_array * (np.sin(theta_array) ** 2)) / sigma
+    g_phi_phi = (metric_A * (np.sin(theta_array) ** 2)) / sigma
 
     #calculating the polar path derivative
     theta_phi_gradient = np.gradient(theta_array, phi_array)
 
     #initializing the angular velocity array
-    omega = np.full_like(distance_array, np.nan, dtype=float)
+    angular_velocity = np.full_like(distance_array, np.nan, dtype=float)
 
     #converting dimensionless angular momentum to geometric units
-    L_z = float(ell) * gravitational_radius(bh_mass)
+    axial_angular_momentum = float(dimensionless_axial_angular_momentum) * gravitational_radius(bh_mass)
 
     #calculating angular velocity at each path point
-    for i in range(len(distance_array)):
-
-        #checking the coordinate singularity at the rotation axis
-        if abs(np.sin(theta_array[i])) < 1e-12:
-            continue
+    for point_index in range(len(distance_array)):
 
         #calculating the zamo angular velocity in geometric units
-        omega_zamo = 2 * gravitational_radius(bh_mass) * a * distance_array[i] / A_metric[i]
+        omega_zamo = (2 * gravitational_radius(bh_mass) * a * distance_array[point_index]) / metric_A[point_index]
 
         #including the polar component in the four-velocity norm
-        effective_g_phi_phi = g_phi_phi[i] + sigma[i] * theta_phi_gradient[i] ** 2
+        effective_g_phi_phi = g_phi_phi[point_index] + (sigma[point_index] * (theta_phi_gradient[point_index] ** 2))
+
+        #checking the metric terms
+        if (not np.all(np.isfinite([sigma[point_index], delta[point_index], metric_A[point_index], g_tt[point_index], g_t_phi[point_index], g_phi_phi[point_index], effective_g_phi_phi, omega_zamo]))) or (sigma[point_index] <= 0) or (metric_A[point_index] <= 0) or (g_phi_phi[point_index] <= 0) or (effective_g_phi_phi <= 0):
+            break
 
         #handling zero axial angular momentum
-        if abs(ell) <= 1e-12:
+        if abs(dimensionless_axial_angular_momentum) <= 1e-12:
             selected_root = omega_zamo
-            four_velocity_norm = g_tt[i] + 2 * g_t_phi[i] * selected_root + effective_g_phi_phi * selected_root ** 2
 
-            if not np.isfinite(four_velocity_norm) or four_velocity_norm >= 0:
-                continue
+            #calculating the four-velocity norm
+            four_velocity_norm = g_tt[point_index] + (2 * g_t_phi[point_index] * selected_root) + (effective_g_phi_phi * (selected_root ** 2))
+
+            #checking the timelike condition
+            if four_velocity_norm >= 0:
+                break
 
         else:
             #constructing the quadratic equation
-            coefficient_A = L_z ** 2 * effective_g_phi_phi + g_phi_phi[i] ** 2
-            coefficient_B = 2 * L_z ** 2 * g_t_phi[i] + 2 * g_t_phi[i] * g_phi_phi[i]
-            coefficient_C = L_z ** 2 * g_tt[i] + g_t_phi[i] ** 2
+            coefficient_a = ((axial_angular_momentum ** 2) * effective_g_phi_phi) + (g_phi_phi[point_index] ** 2)
+            coefficient_b = (2 * (axial_angular_momentum ** 2) * g_t_phi[point_index]) + (2 * g_t_phi[point_index] * g_phi_phi[point_index])
+            coefficient_c = ((axial_angular_momentum ** 2) * g_tt[point_index]) + (g_t_phi[point_index] ** 2)
 
-            #checking the quadratic coefficients
-            if not np.all(np.isfinite([coefficient_A, coefficient_B, coefficient_C])) or coefficient_A <= 0:
-                continue
+            #calculating the quadratic discriminant
+            discriminant = (coefficient_b ** 2) - (4 * coefficient_a * coefficient_c)
+
+            #checking the quadratic equation
+            if (not np.all(np.isfinite([coefficient_a, coefficient_b, coefficient_c, discriminant]))) or (coefficient_a <= 0) or (discriminant < 0):
+                break
 
             #solving the quadratic equation
-            roots = np.roots([coefficient_A, coefficient_B, coefficient_C])
+            roots = np.roots([coefficient_a, coefficient_b, coefficient_c])
 
-            #selecting real roots
-            real_roots = roots[np.abs(roots.imag) <= 1e-12 / gravitational_radius(bh_mass)].real
+            #selecting the real roots
+            real_roots = roots[np.abs(roots.imag) <= (1e-12 / gravitational_radius(bh_mass))].real
+
+            #checking whether real roots exist
+            if len(real_roots) == 0:
+                break
+
+            #initializing the valid root list
             valid_roots = []
 
+            #checking each real root
             for root in real_roots:
 
                 #calculating the four-velocity norm
-                four_velocity_norm = g_tt[i] + 2 * g_t_phi[i] * root + effective_g_phi_phi * root ** 2
+                four_velocity_norm = g_tt[point_index] + (2 * g_t_phi[point_index] * root) + (effective_g_phi_phi * (root ** 2))
 
                 #checking the timelike condition
-                if not np.isfinite(four_velocity_norm) or four_velocity_norm >= 0:
+                if four_velocity_norm >= 0:
+                    continue
+
+                #calculating the temporal four-velocity denominator
+                denominator = g_t_phi[point_index] + (g_phi_phi[point_index] * root)
+
+                #checking the temporal four-velocity denominator
+                if np.isclose(denominator, 0):
                     continue
 
                 #reconstructing the temporal four-velocity component
-                denominator = g_t_phi[i] + g_phi_phi[i] * root
-
-                if not np.isfinite(denominator) or abs(denominator) <= 1e-14 * gravitational_radius(bh_mass):
-                    continue
-
-                u_time = L_z / denominator
+                temporal_four_velocity = axial_angular_momentum / denominator
 
                 #checking future-directed motion
-                if not np.isfinite(u_time) or u_time <= 0:
+                if temporal_four_velocity <= 0:
                     continue
 
                 #checking the orbital direction relative to zamo
@@ -6516,47 +6078,39 @@ def non_equatorial_orbital_angular_velocity_conserved_Lz(bh_mass, a_star, direct
                 if direction == "retrograde" and root >= omega_zamo:
                     continue
 
+                #storing the physically valid root
                 valid_roots.append(root)
 
             #checking whether a valid solution exists
             if not valid_roots:
-                continue
+                break
 
             #selecting a continuous solution
             if len(valid_roots) == 1:
                 selected_root = valid_roots[0]
 
-            elif i > 0 and np.isfinite(omega[i - 1]):
-                selected_root = min(valid_roots, key=lambda root: abs(root - omega[i - 1] / c))
+            elif point_index > 0 and np.isfinite(angular_velocity[point_index - 1]):
+                selected_root = min(valid_roots, key=lambda root: abs(root - (angular_velocity[point_index - 1] / c)))
 
             else:
-                continue
+                break
 
         #converting angular velocity to si units
-        omega[i] = selected_root * c
+        angular_velocity[point_index] = selected_root * c
 
-    #checking invalid points
-    invalid_indices = np.flatnonzero(~np.isfinite(omega))
-
-    if show:
-        print(Fore.LIGHTGREEN_EX + "Conserved Angular Momentum Model" + Fore.RESET)
-        print(Fore.LIGHTBLUE_EX + f"Dimensionless Axial Angular Momentum: {ell:,.9e}" + Fore.RESET)
-        print(Fore.LIGHTGREEN_EX + f"Valid Points: {len(omega) - len(invalid_indices)}" + Fore.RESET)
-        print(Fore.LIGHTRED_EX + f"Invalid Points: {len(invalid_indices)}" + Fore.RESET)
-
-    #checking whether any valid result exists
-    if not np.any(np.isfinite(omega)):
-        if show:
-            print(Fore.LIGHTRED_EX + "Error: No valid angular velocity could be calculated." + Fore.RESET)
-        return None
+    #checking whether every point along the path is valid
+    if not np.all(np.isfinite(angular_velocity)):
+        print(f"{Fore.LIGHTCYAN_EX} non_equatorial orbital angular velocity calculator says:{Fore.LIGHTRED_EX} This orbit is not physically possible. choose diffrent options")
+        return np.nan
 
     #calculating average angular velocity
-    average_omega = np.nanmean(omega)
+    average_angular_velocity = np.mean(angular_velocity)
 
+    #displaying the average angular velocity
     if show:
-        print(Fore.LIGHTGREEN_EX + f"Average Orbital Angular Velocity: " + Fore.LIGHTBLUE_EX + f"{average_omega:,.6f} rad/s" + Fore.RESET)
+        print(Fore.LIGHTGREEN_EX + f"Average Orbital Angular Velocity: " + Fore.LIGHTBLUE_EX + f"{average_angular_velocity:,.6f} rad/s" + Fore.RESET)
 
-    return omega
+    return angular_velocity
 
 #orbital period calculator
 def orbital_period(orbital_angular_velocity, phi_array, show) -> float:
