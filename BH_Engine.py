@@ -1,10 +1,16 @@
-import NumberLex, warnings, csv, re, numpy as np, scipy.optimize as opt; from colorama import Fore; from typing import cast
+import NumberLex, warnings, csv, re
+import numpy as np
+import scipy.optimize as opt
+from colorama import Fore
+from typing import cast
+from scipy.interpolate import CubicSpline
 
 #matplotlib liberary
 import matplotlib.pyplot as plt
 from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
 import matplotlib.patheffects as pe
 from matplotlib.text import Text
+
 fig = plt.figure()
 ax = fig.add_subplot(111, projection="3d")
 fig.subplots_adjust(left=0, right=1, bottom=0, top=1)
@@ -12,19 +18,24 @@ plt.show(block=False)
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 
-print(Fore.MAGENTA + "Black Hole Engine. Version = 17.94" + Fore.RESET)
+print(Fore.MAGENTA + "Black Hole Engine. Version = 18.46" + Fore.RESET)
 print()
 
-
+#global vars
 bh_name = ""
 bh_data = [{}]
 fieldnames = []
+gravitational_radius_saved = False
+
+
+#constants
 SUN = 1989000000000000000000000000000
 c = 299792458
 c2 = 89875517873681764
 c3 = 26944002417373989539335912
 gravitational_constant = 0.000000000066743
-gravitational_radius_saved = False
+
+#required lists
 time_type_list = {"s" : "Second", "m" : "Minute", "h" : "Hour", "d" : "Day", "mn" : "Month", "y" : "Year"}
 distance_type_list = {"m" : 1, "km" : 1000, "au" : 149597870700, "ly" : 9460730000000000}
 velocity_type_list = {"cm/s" : 0.01, "m/s" : 1, "sos/s" : 343, "km/s" : 1000, "c/s" : 299792458}
@@ -64,6 +75,7 @@ color_hex_list = [
     (15, "F"),
 ]
 
+#main function
 def main():
     global bh_name, bh_type_global
     exit_first_loop = 0
@@ -162,7 +174,8 @@ def main():
 
     input("Press Enter to exit...")
 
-#getting and checking the black hole's 3 first important parameters
+
+#getting and validating the black hole's 3 first important parameters
 def type_check(bh_type) -> bool | str:
     """
     Validates and Normalizes the black hole type.
@@ -173,8 +186,8 @@ def type_check(bh_type) -> bool | str:
                         and 'kerr' or '2' for a Kerr black hole.
 
     Returns:
-        str: 'schw' if the input represents a Schwarzschild black hole
-            or 'kerr' if the input represents a Kerr black hole.
+        'schw' (str):if the input represents a Schwarzschild black hole
+        'kerr' (str): if the input represents a Kerr black hole.
         bool: False if the input is invalid.
     """
     bh_type = bh_type.lower().strip()
@@ -362,8 +375,8 @@ def mass_parser(bh_mass) -> tuple[bool | float | int, None | int]:
 
     Returns:
         tuple: A tuple containing:
-            float: Mass in solar masses.
-            int: Mass in kilograms.
+            solar_mass (float): Mass in solar masses.
+            bh_mass (int): Mass in kilograms.
 
         tuple: A tuple containig:
             (False, None) if the input is empty, contains invalid
@@ -388,11 +401,11 @@ def mass_parser(bh_mass) -> tuple[bool | float | int, None | int]:
         
         elif unit != "" and unit == "kg":
             bh_mass = bh_mass.replace("kg", "")
-            if int(bh_mass) == 0:
+            if (isinstance(bh_mass, int) and bh_mass == 0) or isinstance(bh_mass, str) and bh_mass == "":
                 print(f"{Fore.LIGHTCYAN_EX} mass converter says:{Fore.LIGHTRED_EX} mass cannot be zero!")
                 print()
                 return False, None
-            
+
             bh_mass = int(bh_mass)
             solar_mass = bh_mass / SUN
 
@@ -411,7 +424,8 @@ def mass_parser(bh_mass) -> tuple[bool | float | int, None | int]:
         print(f"{Fore.LIGHTCYAN_EX} mass converter says:{Fore.LIGHTRED_EX} mass cannot be empty!")
         print()
         return False, None
-    
+
+
 #selecting which part of the black hole to show
 def select_bh_info(bh_type) -> tuple[bool, bool, bool, bool, bool]:
     """
@@ -802,6 +816,7 @@ def black_hole_construct(bh_type, bh_mass, a_star, singularity, inner_ergosphere
             if outer_ergosphere == True:
                 outer_ergosphere_draw(bh_type, bh_mass, a_star)
 
+
 #selecting the type of space-time to show
 def select_space_time_type(bh_type) -> tuple[str | bool, bool, bool, bool, bool]:
     """
@@ -990,6 +1005,7 @@ def space_time_construct(bh_type, bh_mass, a_star, dimension, flat_st, bent_st, 
     if bh_type in ["kerr", "2"] and frame_dragging_info:
         frame_dragging_info_print(frame_dragging_angular_velocity(bh_mass, a_star, event_horizon_radius, np.radians(90)), frame_dragging_linear_velocity(bh_mass, a_star, frame_dragging_angular_velocity(bh_mass, a_star, event_horizon_radius, np.radians(90)), event_horizon_radius, np.radians(90)))
 
+
 #selecting photon orbitals to show
 def select_photon_orbitals(bh_type) -> tuple[bool, int, int, bool, int, bool, bool, int, int, bool, int, bool]:
     """
@@ -1002,30 +1018,30 @@ def select_photon_orbitals(bh_type) -> tuple[bool, int, int, bool, int, bool, bo
     
     Returns:
             tuple: A tuple containing 12 values:
-                bool: Indicates whether a single photon ring is selected
+                co_photon_ring (bool): Indicates whether a single photon ring is selected
                     (or a single co-rotating photon ring for Kerr black holes).
-                int: The polar angle of the selected photon ring
+                co_photon_ring_polar_angle (int): The polar angle of the selected photon ring
                     (when a single photon ring is selected).
-                int: The azimuthal angle of the selected photon ring
+                co_photon_ring_azimuthal_angle (int): The azimuthal angle of the selected photon ring
                     (when a single photon ring is selected).
-                bool: Indicates whether multiple photon rings is selected
+                co_photon_multiple_rings (bool): Indicates whether multiple photon rings is selected
                     (or multiple co-rotating photon rings for Kerr black holes).
-                int: The count of photon rings
+                co_photon_multiple_rings_count (int): The count of photon rings
                     (or co-rotating photon rings for Kerr black holes)
                     when multiple photon rings is selected.
-                bool: Indicates whether the photon sphere is selected
+                co_photon_sphere (bool): Indicates whether the photon sphere is selected
                     (or the co-rotating photon sphere for Kerr black holes).
-                bool: Indicates whether a counter-rotating photon ring is selected
+                counter_photon_ring (bool): Indicates whether a counter-rotating photon ring is selected
                     (for Kerr black holes).
-                int: The polar angle of the counter-rotating photon ring
+                counter_photon_ring_polar_angle (int): The polar angle of the counter-rotating photon ring
                     (when a single counter-rotating photon ring is selected).
-                int: The azimuthal angle of the counter-rotating photon ring
+                counter_photon_ring_azimuthal_angle (int): The azimuthal angle of the counter-rotating photon ring
                     (when a single counter-rotating photon ring is selected).
-                bool: Indicates whether multiple counter-rotating photon rings
+                counter_photon_multiple_rings (bool): Indicates whether multiple counter-rotating photon rings
                     is selected (for Kerr black holes).
-                int: The number of counter-rotating photon rings
+                counter_photon_multiple_rings_count (int): The number of counter-rotating photon rings
                     (when multiple counter-rotating photon rings are selected).
-                bool: Indicates whether the counter-rotating photon sphere
+                counter_photon_sphere (bool): Indicates whether the counter-rotating photon sphere
                     is selected (for Kerr black holes).
     """
     exit_first_loop = 0
@@ -1620,6 +1636,7 @@ def photon_orbitals_construct(bh_type, bh_mass, a_star, co_photon_ring, co_photo
             elif counter_photon_sphere == True:
                 photon_sphere_draw(bh_type, bh_mass, a_star, "retrograde")
 
+
 #selecting ISCO orbitals to show
 def select_isco_orbitals(bh_type) -> tuple[bool, int, int, bool, int, bool, bool, int, int, bool, int, bool]:
     """
@@ -1632,30 +1649,30 @@ def select_isco_orbitals(bh_type) -> tuple[bool, int, int, bool, int, bool, bool
     
     Returns:
             tuple: A tuple containing 12 values:
-                bool: Indicates whether a single ISCO ring is selected
+                co_isco_ring (bool): Indicates whether a single ISCO ring is selected
                     (or a single co-rotating ISCO ring for Kerr black holes).
-                int: The polar angle of the selected ISCO ring
+                co_isco_ring_polar_angle (int): The polar angle of the selected ISCO ring
                     (when a single ISCO ring is selected).
-                int: The azimuthal angle of the selected ISCO ring
+                co_isco_ring_azimuthal_angle (int): The azimuthal angle of the selected ISCO ring
                     (when a single ISCO ring is selected).
-                bool: Indicates whether multiple ISCO rings is selected
+                co_isco_multiple_rings (bool): Indicates whether multiple ISCO rings is selected
                     (or multiple co-rotating ISCO rings for Kerr black holes).
-                int: The count of ISCO rings
+                co_isco_multiple_rings_count (int): The count of ISCO rings
                     (or co-rotating ISCO rings for Kerr black holes)
                     when multiple ISCO rings are selected.
-                bool: Indicates whether the ISCO sphere is selected
+                co_isco_sphere (bool): Indicates whether the ISCO sphere is selected
                     (or the co-rotating ISCO sphere for Kerr black holes).
-                bool: Indicates whether a counter-rotating ISCO ring is selected
+                counter_isco_ring (bool): Indicates whether a counter-rotating ISCO ring is selected
                     (for Kerr black holes).
-                int: The polar angle of the counter-rotating ISCO ring
+                counter_isco_ring_polar_angle (int): The polar angle of the counter-rotating ISCO ring
                     (when a single counter-rotating ISCO ring is selected).
-                int: The azimuthal angle of the counter-rotating ISCO ring
+                counter_isco_ring_azimuthal_angle (int): The azimuthal angle of the counter-rotating ISCO ring
                     (when a single counter-rotating ISCO ring is selected).
-                bool: Indicates whether multiple counter-rotating ISCO rings
+                counter_isco_multiple_rings (bool): Indicates whether multiple counter-rotating ISCO rings
                     is selected (for Kerr black holes).
-                int: The number of counter-rotating ISCO rings
+                counter_isco_multiple_rings_count (int): The number of counter-rotating ISCO rings
                     (when multiple counter-rotating ISCO rings is selected).
-                bool: Indicates whether the counter-rotating ISCO sphere
+                counter_isco_sphere (bool): Indicates whether the counter-rotating ISCO sphere
                     is selected (for Kerr black holes).
     """
     exit_first_loop = 0
@@ -2251,6 +2268,7 @@ def isco_orbitals_construct(bh_type, bh_mass, a_star, co_isco_ring, co_isco_ring
             elif counter_isco_sphere == True:
                 isco_sphere_draw(bh_type, bh_mass, a_star, "retrograde")
 
+
 #selecting object experience to show
 def select_object_experience_type(bh_type, bh_mass, a_star) -> tuple[str, float | None, str | None, float | None, float | None, float | None, float | None, float | None, tuple[float, str] | None]:
     """
@@ -2476,7 +2494,7 @@ def get_distance(xp_type, bh_type, bh_mass, a_star, s_polar_angle, direction) ->
                          Used to calculate the photon sphere radius for orbiting objects.
 
     Returns:
-        float: The object's Boyer-Lindquist distance from the black hole's center,
+        distance (float): The object's Boyer-Lindquist distance from the black hole's center,
                in meters.
     """
     match xp_type:
@@ -2562,7 +2580,7 @@ def get_velocity() -> float:
         None: This function does not take any parameters.
 
     Returns:
-        float: The object's initial velocity in meters per second.
+        velocity (float): The object's initial velocity in meters per second.
                Accepts the following units: 'cm/s', 'm/s', 'sos/s',
                'km/s', and 'c/s'. Uses 'm/s' as the default unit
                if no unit is specified.
@@ -2743,73 +2761,104 @@ def object_experience(bh_type, bh_mass, a_star, xp_type, distance, direction, s_
             print(Fore.RED + "Stationary Object Statistics" + Fore.RESET)
             stationary_object_xp_info_print(bh_type, bh_mass, a_star, distance, s_polar_angle, s_azimuthal_angle, True)
             print()
+
+            #placing the object
             stationary_object_xp_draw(bh_type, bh_mass, a_star, distance, s_polar_angle, s_azimuthal_angle)
+
+            #calculating time dilation
             if not proper_time == None: 
-                time_dilation(bh_type, bh_mass, a_star, xp_type, direction, distance, proper_time, s_polar_angle, True)
+                time_dilation(bh_type, bh_mass, a_star, xp_type, direction, distance, proper_time, s_polar_angle, "", "", "", "", "", "", "", True)
+
         case "2":
             print(Fore.RED + "Orbiting Object Statistics" + Fore.RESET)
+
+            #placing the object
             object_data = stationary_object_xp_draw(bh_type, bh_mass, a_star, distance, s_polar_angle, s_azimuthal_angle)
+
+            #drawing the object's orbit
             orbiting_object_xp_info_print(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, True)
             print()
+            
+            #calculating the object velocities based on the polar angle
             if np.isclose(s_polar_angle, np.radians(90)):
                 orbiting_object_xp_draw(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, *object_data)
-                if not proper_time == None: 
-                    time_dilation(bh_type, bh_mass, a_star, xp_type, direction, distance, proper_time, s_polar_angle, True)
-                    print()
-                object_velocities_print(bh_type, bh_mass, a_star, distance, direction, True, "", "", "", "")
+                object_velocities_print(bh_type, bh_mass, a_star, distance, direction, True, "", "", "", "", "", "", "", "")
             else:
-                distance_array, theta_array, phi_array = orbiting_object_xp_draw(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, *object_data)
-                if not proper_time == None: 
-                    time_dilation(bh_type, bh_mass, a_star, xp_type, direction, distance, proper_time, s_polar_angle, True)
-                    print()
-                object_velocities_print(bh_type, bh_mass, a_star, distance, direction, False, s_polar_angle, distance_array, theta_array, phi_array)
+                distance_array, theta_array, phi_array, path_parameter, x_array, y_array, z_array = orbiting_object_xp_draw(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, *object_data)
+                object_velocities_print(bh_type, bh_mass, a_star, distance, direction, False, s_polar_angle, distance_array, theta_array, phi_array, x_array, y_array, z_array, path_parameter)
+
+            print()
+
+            #calculating time dilation
+            if not proper_time == None: 
+                if np.isclose(s_polar_angle, np.radians(90)):
+                    time_dilation(bh_type, bh_mass, a_star, xp_type, direction, distance, proper_time, s_polar_angle, equatorial_orbital_angular_velocity(bh_mass, a_star, distance, direction, False), "", "", "", "", "", "", True)
+                else:
+                    time_dilation(bh_type, bh_mass, a_star, xp_type, direction, distance, proper_time, s_polar_angle, non_equatorial_orbital_angular_velocity_conserved_E(bh_mass, a_star, distance, direction, distance_array, theta_array, x_array, y_array, z_array, path_parameter, False), distance_array, theta_array, x_array, y_array, z_array, path_parameter, True)
+                print()
+
         case "3":
             ...
         case "4":
             ...
 
-def object_velocities_print(bh_type, bh_mass, a_star, distance, direction, equatorial_theta, single_theta, distance_array, theta_array, phi_array) -> None:
+def object_velocities_print(bh_type, bh_mass, a_star, distance, direction, equatorial_theta, single_theta, distance_array, theta_array, phi_array, x_array, y_array, z_array, path_parameter) -> None:
     """
-    Prints the orbital velocity statistics of an object around a black hole.
+    Receives the black hole's properties, orbital parameters, and the coordinate arrays
+    of a non-equatorial orbital path, then calculates and prints the object's
+    orbital velocity statistics.
 
-    Calculates and displays the object's orbital angular velocity, orbital period,
-    orbital frequency, coordinate orbital velocity, and local orbital velocity
-    based on the black hole's properties and the object's orbital parameters.
+    Uses equatorial orbital calculations for equatorial paths and Schwarzschild black holes.
+    For non-equatorial Kerr paths, calculates the angular velocity along the predefined
+    orbital path and uses it to determine the orbital period, frequency, coordinate
+    orbital velocity, and local orbital velocity.
 
     Args:
         bh_type (str): The black hole type ('schw' or 'kerr').
-        bh_mass (int): The black hole mass in kilograms.
-        a_star (float): The dimensionless spin parameter of the black hole.
-        distance (float): The object's orbital radius from the black hole's center, in meters.
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        distance (float): The object's initial Boyer-Lindquist radial coordinate in meters.
         direction (str): The orbital direction ('prograde' or 'retrograde').
-        theta (float): The polar angle of the object's position, in radians.
+        equatorial_theta (bool): Indicates whether the orbital path lies in the equatorial plane.
+        single_theta (float): The initial polar angle in radians for a non-equatorial path.
+        distance_array (np.ndarray): The radial coordinates of the orbital path in meters.
+        theta_array (np.ndarray): The polar coordinates of the orbital path in radians.
+        phi_array (np.ndarray): The azimuthal coordinates of the orbital path in radians.
+        path_parameter (np.ndarray): The parameter values defining the orbital path.
 
     Returns:
-        None: This function prints the calculated orbital statistics and does not
-            return a value.
+        None: This function prints the calculated orbital velocity statistics
+              and does not return a value.
     """
     print(Fore.LIGHTMAGENTA_EX + f"Object's Velocity Statistics:", end="\n")
     print(Fore.RED + "----------------------------------------" + Fore.RESET)
     if equatorial_theta or bh_type in ["schw", "1"]:
-        equatorial_orbital_angular_velocity(bh_mass, a_star, distance, direction, True)
+        orbital_angular_velocity = equatorial_orbital_angular_velocity(bh_mass, a_star, distance, direction, True)
         print()
-        orbital_period(equatorial_orbital_angular_velocity(bh_mass, a_star, distance, direction, False), "", True)
+        orbital_period(orbital_angular_velocity, "", True)
         print()
-        orbital_frequensy(equatorial_orbital_angular_velocity(bh_mass, a_star, distance, direction, False), "", True)
+        orbital_frequensy(orbital_angular_velocity, "", True)
         print()
-        coordinate_orbital_velocity(equatorial_orbital_angular_velocity(bh_mass, a_star, distance, direction, False), distance, True)
+        coordinate_orbital_velocity(bh_mass, a_star, orbital_angular_velocity, distance, "", "", "", "", "", True)
         print()
-        equatorial_local_orbital_velocity(a_star, outer_event_horizon_radius(bh_type, bh_mass, a_star, np.radians(90), False), equatorial_orbital_angular_velocity(bh_mass, a_star, distance, direction, False), frame_dragging_angular_velocity(bh_mass, a_star, distance, np.radians(90)), distance, gravitational_radius(bh_mass), True)
+        equatorial_local_orbital_velocity(bh_mass, a_star, outer_event_horizon_radius(bh_type, bh_mass, a_star, np.radians(90), False), orbital_angular_velocity, frame_dragging_angular_velocity(bh_mass, a_star, distance, np.radians(90)), distance, np.radians(90), True)
     else:
-        non_equatorial_orbital_angular_velocity_conserved_Lz(bh_mass, a_star, distance, direction, distance_array, theta_array, phi_array, True)
+        orbital_angular_velocity = non_equatorial_orbital_angular_velocity_conserved_E(bh_mass, a_star, distance, direction, distance_array, theta_array, x_array, y_array, z_array, path_parameter, True)
+        if not isinstance(orbital_angular_velocity, np.ndarray):
+            return
         print()
-        # orbital_period(non_equatorial_orbital_angular_velocity(bh_mass, a_star, direction, distance_array, theta_array, phi_array, False), phi_array, True)
-        # print()
-        # orbital_frequensy(non_equatorial_orbital_angular_velocity(bh_mass, a_star, direction, distance_array, theta_array, phi_array, False), phi_array, True)
-        # print()
-        # coordinate_orbital_velocity(non_equatorial_orbital_angular_velocity(bh_mass, a_star, direction, distance_array, theta_array, phi_array, False), distance, True)
-        # print()
-        # non_equatorial_local_orbital_velocity(a_star, outer_event_horizon_radius(bh_type, bh_mass, a_star, single_theta, False), non_equatorial_orbital_angular_velocity(bh_mass, a_star, direction, distance_array, theta_array, phi_array, False), frame_dragging_angular_velocity(bh_mass, a_star, distance_array, theta_array), distance_array, theta_array, phi_array, gravitational_radius(bh_mass), True)
+        if np.all(np.isfinite(orbital_angular_velocity)):
+            orbital_period(orbital_angular_velocity, path_parameter, True)
+            print()
+            orbital_frequensy(orbital_angular_velocity, path_parameter, True)
+            print()
+        else:
+            print(Fore.LIGHTYELLOW_EX + "Orbital period/frequency skipped (incomplete closed loop)." + Fore.RESET)
+            print()
+        coordinate_orbital_velocity(bh_mass, a_star, orbital_angular_velocity, distance_array, theta_array, x_array, y_array, z_array, path_parameter, True)
+        print()
+        non_equatorial_local_orbital_velocity(bh_mass, a_star, outer_event_horizon_radius(bh_type, bh_mass, a_star, single_theta, False), orbital_angular_velocity, distance_array, theta_array, x_array, y_array, z_array, path_parameter, True)
+
 
 #converters
 def length_unit_manager(item) -> str | None:
@@ -2889,7 +2938,7 @@ def cartesian_radius(bh_mass, radius, a_star, theta) -> float:
         theta (float): The polar angle in radians.
 
     Returns:
-        float: The Cartesian radial coordinate in meters.
+        r_cartesian (float): The Cartesian radial coordinate in meters.
     """
     r_cartesian = np.sqrt((radius ** 2) + (((a_star) * (gravitational_radius(bh_mass))) ** 2) * (np.sin(theta) ** 2))
     return r_cartesian
@@ -2899,7 +2948,7 @@ def boyer_lindquist(bh_mass, a_star, cartesian_x, cartesian_y, cartesian_z) -> t
     Convert Cartesian coordinates into Boyer-Lindquist coordinates.
 
     Args:
-        bh_mass (float): Mass of the black hole in kilograms.
+        bh_mass (int): Mass of the black hole in kilograms.
         a_star (float): Dimensionless spin parameter of the black hole.
         cartesian_x (float): Cartesian X coordinate in meters.
         cartesian_y (float): Cartesian Y coordinate in meters.
@@ -2923,7 +2972,81 @@ def boyer_lindquist(bh_mass, a_star, cartesian_x, cartesian_y, cartesian_z) -> t
 
     return r, theta, phi
 
+
 #equations
+def kerr_metric_components_calculator(bh_mass, a_star, distance, theta) -> tuple[float | np.ndarray, ...]:
+    """
+    Calculates and returns the dimensionless Kerr metric parameters,
+    metric components, lapse function, and ZAMO angular velocity
+    in Boyer-Lindquist coordinates.
+
+    Args:
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        distance (float or np.ndarray): The radial coordinate in meters.
+        theta (float or np.ndarray): The polar coordinate in radians.
+
+    Returns:
+        tuple: Contains 10 values:
+            sigma_star (float or np.ndarray):
+                The dimensionless Kerr metric parameter Σ*.
+            delta_star (float or np.ndarray):
+                The dimensionless Kerr metric parameter Δ*.
+            A_metric_star (float or np.ndarray):
+                The dimensionless Kerr metric parameter A*.
+            g_tt_star (float or np.ndarray):
+                The dimensionless time-time metric component.
+            g_t_phi_star (float or np.ndarray):
+                The dimensionless time-azimuthal metric component.
+            g_phi_phi_star (float or np.ndarray):
+                The dimensionless azimuthal metric component.
+            g_theta_theta_star (float or np.ndarray):
+                The dimensionless polar metric component.
+            g_rr_star (float or np.ndarray):
+                The dimensionless radial metric component.
+            lapse_function (float or np.ndarray):
+                The dimensionless lapse function.
+            omega_zamo_star (float or np.ndarray):
+                The dimensionless ZAMO angular velocity.
+    """
+    #calculating the dimensionless radius
+    dimensionless_radius = np.asarray(distance, dtype=float) / gravitational_radius(bh_mass)
+
+    #calculating the Kerr metric parameters
+    sigma_star = (dimensionless_radius ** 2) + ((a_star ** 2) * (np.cos(theta) ** 2))
+    delta_star = (dimensionless_radius ** 2) - 2 * dimensionless_radius + (a_star ** 2)
+
+    A_metric_star = (((dimensionless_radius ** 2) + (a_star ** 2)) ** 2) - ((a_star ** 2) * delta_star * (np.sin(theta) ** 2))
+
+    #calculating the dimensionless Kerr metric components
+    g_tt_star = -(1 - (2 * dimensionless_radius / sigma_star))
+
+    g_t_phi_star = (-2 * a_star * dimensionless_radius * (np.sin(theta) ** 2)) / sigma_star
+
+    g_phi_phi_star = (A_metric_star * (np.sin(theta) ** 2)) / sigma_star
+
+    g_theta_theta_star = sigma_star
+    g_rr_star = sigma_star / delta_star
+
+    #calculating the lapse function
+    lapse_function = np.sqrt((delta_star * sigma_star) / A_metric_star)
+
+    #calculating the dimensionless ZAMO angular velocity
+    omega_zamo_star = (2 * a_star * dimensionless_radius) / A_metric_star
+
+    return (
+        sigma_star,
+        delta_star,
+        A_metric_star,
+        g_tt_star,
+        g_t_phi_star,
+        g_phi_phi_star,
+        g_theta_theta_star,
+        g_rr_star,
+        lapse_function,
+        omega_zamo_star
+    )
+
 def photon_equation(bh_mass, a_star, radius, direction, i) -> float:
     """
     Receives the black hole's mass, dimensionless spin parameter,
@@ -2938,7 +3061,7 @@ def photon_equation(bh_mass, a_star, radius, direction, i) -> float:
         i (float): The inclination angle in radians.
 
     Returns:
-        float: The calculated value of the photon orbit equation.
+        result (float): The calculated value of the photon orbit equation.
     """
     match direction:
         case "prograde":
@@ -2971,7 +3094,7 @@ def isco_equation(bh_mass, a_star, radius, direction, i) -> float:
         i (float): The inclination angle in radians.
 
     Returns:
-        float: The calculated value of the ISCO equation.
+        result (float): The calculated value of the ISCO equation.
     """
     match direction:
         case "prograde":
@@ -3006,7 +3129,7 @@ def polar_isco_equation(bh_mass, a_star, radius) -> float:
         radius (float): The radial distance from the black hole's center in meters.
 
     Returns:
-        float: The calculated value of the polar ISCO equation.
+        result (float): The calculated value of the polar ISCO equation.
     """
     a = a_star * gravitational_radius(bh_mass)
     m = gravitational_radius(bh_mass)
@@ -3016,98 +3139,162 @@ def polar_isco_equation(bh_mass, a_star, radius) -> float:
 
     return result
 
-def spherical_kerr_orbit_constants(bh_mass, a_star, direction, distance, theta_array) -> float:
+def path_metric_terms_calculator(bh_mass, a_star, distance_array, theta_array, x_array, y_array, z_array, path_parameter) -> tuple[np.ndarray, ...]:
     """
-    Calculates the dimensionless axial angular momentum of a spherical Kerr reference orbit
-    by solving the radial and polar potential equations simultaneously.
+    Receives the black hole's mass, dimensionless spin parameter,
+    Boyer-Lindquist and Cartesian coordinate arrays of a prescribed path,
+    and the path parameter from the function 'non_equatorial_orbital_angular_velocity_conserved_E', then calculates and returns the singularity-free
+    Kerr metric terms and path tangent components along the path.
+
+    Reuses 'kerr_metric_components_calculator()' for the metric components
+    while avoiding polar division-by-zero singularities at sin(theta) = 0.
 
     Args:
-        bh_mass (int): The pre-validated black hole's mass in kilograms.
-        a_star (float): The pre-validated black hole's dimensionless spin parameter.
-        direction (str): The orbital direction ('prograde' or 'retrograde').
-        distance (float): The radial coordinate of the spherical orbit in meters.
-        theta_array (np.ndarray): The polar coordinate array of the prescribed orbital path in radians.
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        distance_array (np.ndarray): The Boyer-Lindquist radial coordinates
+                                     of the orbital path in meters.
+        theta_array (np.ndarray): The Boyer-Lindquist polar coordinates
+                                  of the orbital path in radians.
+        x_array (np.ndarray): The Cartesian X coordinates along the path in meters.
+        y_array (np.ndarray): The Cartesian Y coordinates along the path in meters.
+        z_array (np.ndarray): The Cartesian Z coordinates along the path in meters.
+        path_parameter (np.ndarray): The independent parameter values
+                                     defining positions along the orbital path.
 
     Returns:
-        float: The dimensionless axial angular momentum.
-        np.nan: Returned if no valid spherical orbit solution is found.
+        tuple: Contains 15 NumPy arrays:
+            dimensionless_radius (np.ndarray):
+                The dimensionless Boyer-Lindquist radial coordinates along the path.
+            sin_theta_squared (np.ndarray):
+                The squared sine of the polar angle along the path.
+            azimuthal_cross_term (np.ndarray):
+                The singularity-free azimuthal factor sin²(theta) * dphi/dlambda.
+            azimuthal_term_squared (np.ndarray):
+                The squared azimuthal angular term sin²(theta) * (dphi/dlambda)².
+            polar_gradient_squared (np.ndarray):
+                The squared polar angular derivative (dtheta/dlambda)².
+            dimensionless_radius_gradient (np.ndarray):
+                The derivative of the dimensionless radius along the path parameter.
+            sigma_star (np.ndarray):
+                The dimensionless Kerr metric parameter Σ*.
+            delta_star (np.ndarray):
+                The dimensionless Kerr metric parameter Δ*.
+            A_metric_star (np.ndarray):
+                The dimensionless Kerr metric parameter A*.
+            g_tt_star (np.ndarray):
+                The dimensionless time-time metric component.
+            g_rr_star (np.ndarray):
+                The dimensionless radial metric component.
+            g_t_phi_path_term (np.ndarray):
+                The dimensionless combined term g_t_phi* * (dphi/dlambda).
+            spatial_path_metric (np.ndarray):
+                The dimensionless spatial path metric coefficient along the path parameter.
+            lapse_function (np.ndarray):
+                The dimensionless lapse function (masked as NaN outside valid regions).
+            omega_zamo_star (np.ndarray):
+                The dimensionless ZAMO angular velocity (masked as NaN if A* <= 0).
     """
-
-    #converting the polar coordinate array to numpy
+    #converting the coordinate arrays to numpy
+    distance_array = np.asarray(distance_array, dtype=float)
     theta_array = np.asarray(theta_array, dtype=float)
+    x_array = np.asarray(x_array, dtype=float)
+    y_array = np.asarray(y_array, dtype=float)
+    z_array = np.asarray(z_array, dtype=float)
+    path_parameter = np.asarray(path_parameter, dtype=float)
 
-    #extracting the polar motion range
-    theta_min = np.min(theta_array)
-    theta_max = np.max(theta_array)
+    #calculating the gravitational and dimensionless radii
+    gr = gravitational_radius(bh_mass)
+    dimensionless_radius = distance_array / gr
 
-    #checking the polar symmetry of the prescribed path
-    if not np.isclose(theta_max, np.pi - theta_min, rtol=0, atol=1e-3):
-        return np.nan
+    #converting path coordinates into normalized unit-sphere coordinates
+    oblate_radial_scale = np.sqrt((dimensionless_radius ** 2) + (a_star ** 2))
+    normalized_x = x_array / (gr * oblate_radial_scale)
+    normalized_y = y_array / (gr * oblate_radial_scale)
+    normalized_z = z_array / (gr * dimensionless_radius)
 
-    #calculating the spherical orbit parameters
-    dimensionless_radius = distance / gravitational_radius(bh_mass)
+    #checking whether the orbital path is a closed loop
+    endpoints_match = np.allclose([normalized_x[0], normalized_y[0], normalized_z[0]], [normalized_x[-1], normalized_y[-1], normalized_z[-1]], atol=1e-10)
+    radius_matches = np.isclose(dimensionless_radius[0], dimensionless_radius[-1], atol=1e-10)
+    is_closed_loop = (len(path_parameter) >= 4) and endpoints_match and radius_matches
 
-    #determining the polar turning angle
-    theta_turn = theta_min
+    #calculating the path derivatives
+    if is_closed_loop:
+        closed_x = normalized_x.copy()
+        closed_y = normalized_y.copy()
+        closed_z = normalized_z.copy()
+        closed_radius = dimensionless_radius.copy()
 
-    #setting the orbital direction
-    direction_sign = 1.0 if direction == "prograde" else -1.0
+        closed_x[-1] = closed_x[0]
+        closed_y[-1] = closed_y[0]
+        closed_z[-1] = closed_z[0]
+        closed_radius[-1] = closed_radius[0]
 
-    #generating initial guesses
-    if dimensionless_radius > 3:
-        initial_energy = np.sqrt(((dimensionless_radius - 2) ** 2) / (dimensionless_radius * (dimensionless_radius - 3)))
-        initial_angular_momentum = dimensionless_radius / np.sqrt(dimensionless_radius - 3)
-        initial_dimensionless_axial_angular_momentum = direction_sign * initial_angular_momentum * np.sin(theta_turn)
-        initial_dimensionless_carter_constant = (initial_angular_momentum ** 2) - (initial_dimensionless_axial_angular_momentum ** 2)
-        initial_guesses = [[initial_energy, initial_dimensionless_axial_angular_momentum, initial_dimensionless_carter_constant]]
+        x_spline = CubicSpline(path_parameter, closed_x, bc_type="periodic")
+        y_spline = CubicSpline(path_parameter, closed_y, bc_type="periodic")
+        z_spline = CubicSpline(path_parameter, closed_z, bc_type="periodic")
+        radius_spline = CubicSpline(path_parameter, closed_radius, bc_type="periodic")
+
+        normalized_x_gradient = x_spline(path_parameter, 1)
+        normalized_y_gradient = y_spline(path_parameter, 1)
+        normalized_z_gradient = z_spline(path_parameter, 1)
+        dimensionless_radius_gradient = radius_spline(path_parameter, 1)
     else:
-        initial_guesses = [[1.0, direction_sign * 5.0, 10.0], [2.0, direction_sign * 5.0, 20.0], [3.0, direction_sign * 7.0, 30.0], [0.8, direction_sign * 3.0, 10.0]]
+        normalized_x_gradient = np.gradient(normalized_x, path_parameter, edge_order=2)
+        normalized_y_gradient = np.gradient(normalized_y, path_parameter, edge_order=2)
+        normalized_z_gradient = np.gradient(normalized_z, path_parameter, edge_order=2)
+        dimensionless_radius_gradient = np.gradient(dimensionless_radius, path_parameter, edge_order=2)
 
-    #defining the radial potential equations
-    def radial_equations(specific_orbital_energy, dimensionless_axial_angular_momentum, carter_constant):
-        delta = (dimensionless_radius ** 2) - (2 * dimensionless_radius) + (a_star ** 2)
-        radial_potential_term = specific_orbital_energy * ((dimensionless_radius ** 2) + (a_star ** 2)) - (a_star * dimensionless_axial_angular_momentum)
-        radial_potential_constant = ((dimensionless_axial_angular_momentum - (a_star * specific_orbital_energy)) ** 2) + carter_constant
-        radial_potential = (radial_potential_term ** 2) - (delta * ((dimensionless_radius ** 2) + radial_potential_constant))
-        radial_derivative = (4 * dimensionless_radius * specific_orbital_energy * radial_potential_term) - (2 * (dimensionless_radius - 1) * (dimensionless_radius ** 2 + radial_potential_constant)) - (2 * dimensionless_radius * delta)
-        return radial_potential, radial_derivative
+    #calculating the singularity-free angular path terms
+    angular_speed_squared = (normalized_x_gradient ** 2) + (normalized_y_gradient ** 2) + (normalized_z_gradient ** 2)
+    sin_theta_squared = np.clip((normalized_x ** 2) + (normalized_y ** 2), 0.0, 1.0)
+    azimuthal_cross_term = (normalized_x * normalized_y_gradient) - (normalized_y * normalized_x_gradient)
 
-    #defining the spherical orbit equations
-    def spherical_orbit_equations(constants):
-        specific_orbital_energy, dimensionless_axial_angular_momentum, carter_constant = constants
-        radial_potential, radial_derivative = radial_equations(specific_orbital_energy, dimensionless_axial_angular_momentum, carter_constant)
+    azimuthal_term_squared = np.divide(azimuthal_cross_term ** 2, sin_theta_squared, out=np.zeros_like(angular_speed_squared), where=sin_theta_squared > 1e-20)
+    azimuthal_term_squared = np.minimum(azimuthal_term_squared, angular_speed_squared)
+    polar_gradient_squared = np.maximum(0.0, angular_speed_squared - azimuthal_term_squared)
 
-        #calculating the polar potential
-        if np.isclose(theta_turn, 0, atol=1e-8):
-            polar_potential = carter_constant - (a_star ** 2) * (1 - (specific_orbital_energy ** 2))
-        else:
-            polar_potential = carter_constant - (np.cos(theta_turn) ** 2) * ((a_star ** 2) * (1 - (specific_orbital_energy ** 2)) + (dimensionless_axial_angular_momentum ** 2) / (np.sin(theta_turn) ** 2))
+    #calculating the dimensionless kerr metric components
+    sigma_star, delta_star, A_metric_star, g_tt_star, _, _, g_theta_theta_star, g_rr_star, lapse_function, omega_zamo_star = kerr_metric_components_calculator(bh_mass, a_star, distance_array, theta_array)
 
-        #normalizing the spherical orbit equations
-        return radial_potential / (dimensionless_radius ** 4), radial_derivative / (dimensionless_radius ** 3), polar_potential / max(1, dimensionless_radius ** 2)
+    #converting the metric component outputs to numpy arrays
+    sigma_star = np.asarray(sigma_star, dtype=float)
+    delta_star = np.asarray(delta_star, dtype=float)
+    A_metric_star = np.asarray(A_metric_star, dtype=float)
+    g_tt_star = np.asarray(g_tt_star, dtype=float)
+    g_theta_theta_star = np.asarray(g_theta_theta_star, dtype=float)
+    g_rr_star = np.asarray(g_rr_star, dtype=float)
+    lapse_function = np.asarray(lapse_function, dtype=float)
+    omega_zamo_star = np.asarray(omega_zamo_star, dtype=float)
 
-    #solving the spherical orbit equations
-    result = None
+    #masking invalid lapse function and zamo angular velocity values
+    valid_metric_region = (delta_star > 0) & (sigma_star > 0) & (A_metric_star > 0)
+    lapse_function = np.where(valid_metric_region, lapse_function, np.nan)
+    omega_zamo_star = np.where(A_metric_star > 0, omega_zamo_star, np.nan)
 
-    for initial_guess in initial_guesses:
-        candidate = opt.root(spherical_orbit_equations, initial_guess)
+    #calculating the combined metric terms along the path without dividing by sin(theta)
+    azimuthal_metric_factor = np.divide(A_metric_star, sigma_star, out=np.full_like(A_metric_star, np.nan), where=sigma_star > 0)
+    g_t_phi_path_term = -omega_zamo_star * azimuthal_metric_factor * azimuthal_cross_term
+    spatial_path_metric = ((g_rr_star * (dimensionless_radius_gradient ** 2)) + (g_theta_theta_star * polar_gradient_squared) + (azimuthal_metric_factor * azimuthal_term_squared))
 
-        if candidate.success and np.all(np.isfinite(candidate.x)) and np.allclose(spherical_orbit_equations(candidate.x), 0, rtol=0, atol=1e-8) and direction_sign * candidate.x[1] > 0:
-            result = candidate
-            break
+    return (
+        dimensionless_radius,
+        sin_theta_squared,
+        azimuthal_cross_term,
+        azimuthal_term_squared,
+        polar_gradient_squared,
+        dimensionless_radius_gradient,
+        sigma_star,
+        delta_star,
+        A_metric_star,
+        g_tt_star,
+        g_rr_star,
+        g_t_phi_path_term,
+        spatial_path_metric,
+        lapse_function,
+        omega_zamo_star
+    )
 
-    #handling the failure to find a valid solution
-    if result is None:
-        return np.nan
-
-    #extracting the spherical orbit constants
-    specific_orbital_energy, dimensionless_axial_angular_momentum, carter_constant = result.x
-
-    #checking the physical validity of the solution
-    if (not np.all(np.isfinite([specific_orbital_energy, dimensionless_axial_angular_momentum, carter_constant]))) or (not np.allclose(spherical_orbit_equations([specific_orbital_energy, dimensionless_axial_angular_momentum, carter_constant]), 0, rtol=0, atol=1e-8)) or (carter_constant < -1e-8) or (direction_sign * dimensionless_axial_angular_momentum <= 0):
-        return np.nan
-
-    return dimensionless_axial_angular_momentum
 
 #black hole main structure
 def gravitational_radius(bh_mass) -> float:
@@ -3119,7 +3306,7 @@ def gravitational_radius(bh_mass) -> float:
         bh_mass (int): The black hole's mass in kilograms.
 
     Returns:
-        float: The calculated gravitational radius in meters.
+        gravitational_radius (flaot): The calculated gravitational radius in meters.
     """
     global gravitational_radius_saved
     gravitational_radius = (bh_mass * gravitational_constant) / c2
@@ -3141,7 +3328,7 @@ def singularity_radius(bh_mass, a_star, show) -> float:
                      is displayed and saved in statistics.
 
     Returns:
-        float: The calculated singularity radius in meters.
+        singularity_radius (float): The calculated singularity radius in meters.
     """
     match a_star:
         case 0:
@@ -3265,7 +3452,7 @@ def inner_ergosphere_radius(bh_mass, a_star, theta, show) -> float:
                      are displayed and saved in statistics.
 
     Returns:
-        float: The calculated inner ergosphere Boyer-Lindquist radius in meters.
+        inner_ergosphere_radius (float): The calculated inner ergosphere Boyer-Lindquist radius in meters.
     """
     inner_ergosphere_radius = gravitational_radius(bh_mass) * (1 - np.sqrt(1 - ((a_star ** 2) * (np.cos(theta) ** 2))))
     if show == True:
@@ -3342,7 +3529,6 @@ def inner_ergosphere_draw(bh_mass, a_star) -> None:
         #adding the text for inner ergosphere cartesian equatorial radius
         ax.text(x * 3, y * 3, z, f"Inner Ergosphere Cartesian Equatorial Radius: " f"{length_unit_manager(equatorial_limit)}", path_effects=[pe.withStroke(linewidth=2, foreground="white")], color="#460000",fontweight="bold", fontsize=10)
 
-
         ax.set_xlim(-equatorial_limit * 1.2, equatorial_limit * 1.2)
         ax.set_ylim(-equatorial_limit * 1.2, equatorial_limit * 1.2)
         ax.set_zlim(-equatorial_limit * 1.2, equatorial_limit * 1.2)
@@ -3368,7 +3554,7 @@ def inner_event_horizon_radius(bh_type, bh_mass, a_star, theta, show) -> float |
                      are displayed and saved in statistics.
 
     Returns:
-        float | None: The calculated inner event horizon Boyer-Lindquist
+        inner_radius (float | None): The calculated inner event horizon Boyer-Lindquist
                       radius in meters. Returns None if the black hole
                       type is not supported.
     """
@@ -3472,7 +3658,7 @@ def outer_event_horizon_radius(bh_type, bh_mass, a_star, theta, show) -> float:
                      are displayed and saved in statistics.
 
     Returns:
-        float: The calculated outer event horizon Boyer-Lindquist radius in meters.
+        outer_radius (float): The calculated outer event horizon Boyer-Lindquist radius in meters.
     """
     match bh_type:
         case "schw" | "1":
@@ -3602,7 +3788,7 @@ def outer_ergosphere_radius(bh_mass, a_star, theta, show) -> float:
                      are displayed and saved in statistics.
 
     Returns:
-        float: The calculated outer ergosphere Boyer-Lindquist radius in meters.
+        outer_ergosphere_radius (float): The calculated outer ergosphere Boyer-Lindquist radius in meters.
     """
     outer_ergosphere_radius = gravitational_radius(bh_mass) * (1 + np.sqrt(1 - a_star ** 2 * np.cos(theta) ** 2))
     outer_ergosphere_radius_from_horizon = cartesian_radius(bh_mass, outer_ergosphere_radius, a_star, theta) - cartesian_radius(bh_mass, outer_event_horizon_radius("kerr", bh_mass, a_star, theta, False), a_star, theta)
@@ -3696,6 +3882,7 @@ def outer_ergosphere_draw(bh_type, bh_mass, a_star) -> None:
 
         #show the drawings
         plt.pause(0.5)
+
 
 #space-time structures
 def space_time_draw(dimension, event_horizon_radius) -> tuple[np.ndarray, np.ndarray, np.ndarray, list, Poly3DCollection | list[Poly3DCollection]]:
@@ -3943,33 +4130,6 @@ def space_time_draw(dimension, event_horizon_radius) -> tuple[np.ndarray, np.nda
 
             #saving z_surface_collection in the surfaces
             surfaces.append(z_surface_collection)
-
-
-
-
-            # #top
-            # surface = ax.plot_surface(x[:, :, 0], y[:, :, 0], z[:, :, 0], color="#192841", linewidth=0, alpha=0.5)
-            # surfaces.append(surface)
-
-            # #bottom
-            # surface = ax.plot_surface(x[:, :, -1], y[:, :, -1], z[:, :, -1], color="#192841", linewidth=0, alpha=0.5)
-            # surfaces.append(surface)
-
-            # #front
-            # surface = ax.plot_surface(x[:, 0, :], y[:, 0, :], z[:, 0, :], color="#192841", linewidth=0, alpha=0.5)
-            # surfaces.append(surface)
-
-            # #back
-            # surface = ax.plot_surface(x[:, -1, :], y[:, -1, :], z[:, -1, :], color="#192841", linewidth=0, alpha=0.5)
-            # surfaces.append(surface)
-
-            # #right
-            # surface = ax.plot_surface(x[0, :, :], y[0, :, :], z[0, :, :], color="#192841", linewidth=0, alpha=0.5)
-            # surfaces.append(surface)
-
-            # #left
-            # surface = ax.plot_surface(x[-1, :, :], y[-1, :, :], z[-1, :, :], color="#192841", linewidth=0, alpha=0.5)
-            # surfaces.append(surface)
 
     ax.set_xlim(-limit, limit)
     ax.set_ylim(-limit, limit)
@@ -4635,6 +4795,7 @@ def twist_space_time(bh_mass, a_star, x, y, z, flat_lines, surfaces, dimension, 
 
     return x_twist, y_twist, z_twist, flat_lines, surfaces
 
+
 #orbital structures
 
 #photon orbitals
@@ -4657,7 +4818,7 @@ def photon_sphere_radius(bh_type, bh_mass, a_star, direction, theta, show) -> fl
                      are displayed and saved in statistics.
 
     Returns:
-        float: The calculated photon sphere Boyer-Lindquist radius in meters.
+        phs_radius (float): The calculated photon sphere Boyer-Lindquist radius in meters.
     """
     if a_star == 0:
         phs_radius = 3 * gravitational_radius(bh_mass)
@@ -4692,11 +4853,7 @@ def photon_sphere_radius(bh_type, bh_mass, a_star, direction, theta, show) -> fl
             elif abs(f2) < tolerance:
                 root = r2
             elif f1 * f2 < 0:
-                root = opt.brentq(
-                    lambda r: photon_equation(bh_mass, a_star, r, direction, theta),
-                    r1,
-                    r2
-                )
+                root = opt.brentq(lambda r: photon_equation(bh_mass, a_star, r, direction, theta), r1, r2)
 
             else:
                 f1 = f2
@@ -4746,6 +4903,7 @@ def photon_sphere_radius(bh_type, bh_mass, a_star, direction, theta, show) -> fl
             case _:
                 statistics(f"Photon Sphere Distance from the Event Horizon at {round(np.degrees(theta))}°", length_unit_manager(cartesian_radius(bh_mass, phs_radius, a_star, theta) - cartesian_radius(bh_mass, outer_event_horizon_radius(bh_type, bh_mass, a_star, theta, False), a_star, theta)))
         print(Fore.RED + "----------------------------------------" + Fore.RESET)
+    
     return phs_radius
 
 def photon_ring_draw(bh_type, bh_mass, a_star, direction, polar_angle, azimuthal_angle) -> None:
@@ -4937,16 +5095,16 @@ def photon_ring_draw(bh_type, bh_mass, a_star, direction, polar_angle, azimuthal
 
         x_text, y_text, z_text = points[label_index]
 
-        # drawing the arrow for the photon ring
+        #drawing the arrow for the photon ring
         ax.plot([x_text, x_text * 1.6], [y_text, y_text * 1.6], [z_text, z_text * 1.3], color=color)
 
-        # calculating space-time velocity at the photon ring
+        #calculating space-time velocity at the photon ring
         fda_velocity = frame_dragging_angular_velocity(bh_mass, a_star, r, polar_angle)
         fdl_velocity = frame_dragging_linear_velocity(bh_mass, a_star, fda_velocity, r, polar_angle)
         if np.isclose(fdl_velocity, 0, atol=1e-6, rtol=0):
             fdl_velocity = 0.0
 
-        # adding the photon ring label
+        #adding the photon ring label
         ax.text(x_text * 1.6, y_text * 1.6, z_text * 1.3, f"{text} {round(np.degrees(polar_angle))}°: {length_unit_manager(ring_radius)}\nFrame-dragging coordinate linear speed: {speed_unit_manager(fdl_velocity)}", color=color, path_effects=[pe.withStroke(linewidth=2, foreground="white")], fontsize=10)
 
     #show the drawings
@@ -4966,7 +5124,7 @@ def photon_sphere_draw(bh_type, bh_mass, a_star, direction) -> Poly3DCollection:
         direction (str): The orbital direction ('prograde' or 'retrograde') for kerr black holes..
 
     Returns:
-        Poly3DCollection: The drawn photon sphere surface.
+        photon_surface (Poly3DCollection): The drawn photon sphere surface.
     """
     #points from north pole to south pole
     theta = np.linspace(0, np.pi, 100)
@@ -5014,6 +5172,7 @@ def photon_sphere_draw(bh_type, bh_mass, a_star, direction) -> Poly3DCollection:
     plt.pause(0.5)
     return photon_surface
 
+
 #isco orbitals
 def isco_sphere_radius(bh_type, bh_mass, a_star, direction, theta, show) -> float:
     """
@@ -5034,7 +5193,7 @@ def isco_sphere_radius(bh_type, bh_mass, a_star, direction, theta, show) -> floa
                      are displayed and saved in statistics.
 
     Returns:
-        float: The calculated ISCO sphere Boyer-Lindquist radius in meters.
+        isco_radius (float): The calculated ISCO sphere Boyer-Lindquist radius in meters.
     """
     outer_ev = outer_event_horizon_radius(bh_type, bh_mass, a_star, theta, False)
     if bh_type in ["schw", "1"]:
@@ -5326,7 +5485,7 @@ def isco_sphere_draw(bh_type, bh_mass, a_star, direction) -> Poly3DCollection:
         direction (str): The orbital direction ('prograde' or 'retrograde') for kerr black holes.
 
     Returns:
-        Poly3DCollection: The drawn ISCO sphere surface.
+        isco_surface (Poly3DCollection): The drawn ISCO sphere surface.
     """
     #points from north pole to south pole
     theta = np.linspace(0, np.pi, 100)
@@ -5373,6 +5532,7 @@ def isco_sphere_draw(bh_type, bh_mass, a_star, direction) -> Poly3DCollection:
 
     plt.pause(0.5)
     return isco_surface
+
 
 #object experience
 def stationary_object_xp_info_print(bh_type, bh_mass, a_star, distance, s_polar_angle, s_azimuthal_angle, show) -> tuple[float, float, float, float, float, float, float, float]:
@@ -5666,7 +5826,7 @@ def orbiting_object_xp_info_print(bh_type, bh_mass, a_star, distance, direction,
         fdl_velocity
     )
 
-def orbiting_object_xp_draw(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, stationary_arrow, stationary_text, x_center, y_center, z_center, object) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def orbiting_object_xp_draw(bh_type, bh_mass, a_star, distance, direction, s_polar_angle, s_azimuthal_angle, stationary_arrow, stationary_text, x_center, y_center, z_center, object) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """
     Receives the black hole's type, mass, dimensionless spin parameter,
     distance, orbital direction, polar and azimuthal angles,
@@ -5692,10 +5852,14 @@ def orbiting_object_xp_draw(bh_type, bh_mass, a_star, distance, direction, s_pol
 
     Returns:
         tuple:
-            containing 3 NumPy arrays:
-            distance_array (np.ndarray): An array of radial coordinates in meters.
-            theta_array (np.ndarray): An array of polar angles in radians.
-            phi_array (np.ndarray): An array of azimuthal angles in radians.
+            containing 7 NumPy arrays:
+            distance_array (np.ndarray): An array of Boyer-Lindquist radial coordinates in meters.
+            theta_array (np.ndarray): An array of Boyer-Lindquist polar angles in radians.
+            phi_array (np.ndarray): An array of Boyer-Lindquist azimuthal angles in radians.
+            path_parameter (np.ndarray): An array of independent parameter values used to construct the orbital path.
+            x (np.ndarray): An array of Cartesian X coordinates along the orbital path, in meters.
+            y (np.ndarray): An array of Cartesian Y coordinates along the orbital path, in meters.
+            z (np.ndarray): An array of Cartesian Z coordinates along the orbital path, in meters.
     """
     #removing arrow and text
     for arrow in stationary_arrow:
@@ -5777,9 +5941,9 @@ def orbiting_object_xp_draw(bh_type, bh_mass, a_star, distance, direction, s_pol
     a = a_star * gravitational_radius(bh_mass)
 
     #create the orbit on the constant Boyer-Lindquist radius surface
-    phi = np.linspace(0, 2 * np.pi, 100)
+    path_parameter = np.linspace(0, 2 * np.pi, 100)
 
-    orbit_direction = (r[:, np.newaxis] * np.cos(phi) + u[:, np.newaxis] * np.sin(phi))
+    orbit_direction = (r[:, np.newaxis] * np.cos(path_parameter) + u[:, np.newaxis] * np.sin(path_parameter))
 
     #calculate the Cartesian radius at each point of the orbit
     radius_array = 1 / np.sqrt(((orbit_direction[0] ** 2 + orbit_direction[1] ** 2) / (r_bl ** 2 + a ** 2)) + (orbit_direction[2] ** 2 / r_bl ** 2))
@@ -5812,16 +5976,17 @@ def orbiting_object_xp_draw(bh_type, bh_mass, a_star, distance, direction, s_pol
     #show the object
     plt.pause(0.5)
 
-    return distance_array, theta_array, phi_array
+    return distance_array, theta_array, phi_array, path_parameter, x, y, z
+
 
 #velocity calculators
 
 #space_time frame-dragging calculators
 def frame_dragging_angular_velocity(bh_mass, a_star, distance, theta) -> np.ndarray | float:
     """
-    Receives the black hole's mass, dimensionless spin parameter,
-    radial distance, and polar angle, then calculates and returns
-    the frame-dragging angular velocity.
+    Calculates and returns the frame-dragging angular velocity
+    using the dimensionless ZAMO angular velocity derived from
+    the Kerr metric components.
 
     Args:
         bh_mass (int): The black hole's mass in kilograms.
@@ -5830,43 +5995,43 @@ def frame_dragging_angular_velocity(bh_mass, a_star, distance, theta) -> np.ndar
         theta (float | np.ndarray): The polar angle in radians.
 
     Returns:
-        np.ndarray | float: The frame-dragging angular velocity in radians per second.
+        l_omega (np.ndarray | float): The frame-dragging angular velocity in radians per second.
         Returns 0 if the black hole is not rotating (a_star = 0).
     """
     if a_star != 0:
-        dimensionless_radius = distance / gravitational_radius(bh_mass)
+        #calling the kerr_metric_components_calculator function and gets it's 10th value named omega_zamo_star
+        omega_zamo_star = kerr_metric_components_calculator(bh_mass, a_star, distance, theta)[-1]
 
-        #Δ* (dimensionless Kerr metric parameters)
-        delta_star = (dimensionless_radius ** 2) - (2 * dimensionless_radius) + (a_star ** 2)
-
-        #A* (dimensionless Kerr metric parameter)
-        A_metric_star = ((dimensionless_radius ** 2) + (a_star ** 2)) ** 2 - ((a_star ** 2) * delta_star * (np.sin(theta) ** 2))
-
-        part1 = (2 * a_star * dimensionless_radius) / A_metric_star
-        part2 = c3 / (gravitational_constant * bh_mass)
-        l_omega:float = part1 * part2
+        l_omega = omega_zamo_star * (c / gravitational_radius(bh_mass))
 
         return l_omega
+
     return 0
 
 def frame_dragging_linear_velocity(bh_mass, a_star, omega, radius, theta) -> float:
     """
-    Receives the black hole's mass, dimensionless spin parameter,
-    frame-dragging angular velocity, radial distance, and polar angle,
-    then calculates and returns the frame-dragging linear velocity.
+    Calculates the frame-dragging coordinate linear speed
+    using the Kerr metric's dimensionless azimuthal component g_phi_phi_star.
 
     Args:
         bh_mass (int): The black hole's mass in kilograms.
-        a_star (float): The black hole's dimensionless spin parameter.
+        a_star (float): The dimensionless spin parameter.
         omega (float): The frame-dragging angular velocity in radians per second.
-        radius (float): The radial distance from the black hole's center in meters.
+        radius (float): The Boyer-Lindquist radial coordinate in meters.
         theta (float): The polar angle in radians.
 
     Returns:
-        float: The frame-dragging linear velocity in meters-per-second.
+        fdl_velocity (float): The frame-dragging coordinate linear speed in meters per second.
     """
-    a = a_star * gravitational_radius(bh_mass)
-    fdl_velocity = omega * np.sqrt((radius ** 2) + (a ** 2)) * np.sin(theta)
+
+    #dimensionless azimuthal metric component
+    g_phi_phi_star = kerr_metric_components_calculator(bh_mass, a_star, radius, theta)[5]
+
+    #kerr metric circumferential radius
+    circumferential_radius = gravitational_radius(bh_mass) * np.sqrt(g_phi_phi_star)
+
+    #frame-dragging coordinate linear speed
+    fdl_velocity = omega * circumferential_radius
 
     return fdl_velocity
 
@@ -5899,6 +6064,7 @@ def frame_dragging_info_print(fda_velocity, fdl_velocity) -> None:
     print()
     print(Fore.LIGHTBLACK_EX + f"{speed_unit_manager(fdl_velocity)}!" + Fore.RESET)
     print()
+
 
 #object velocity calculators
 
@@ -5937,183 +6103,118 @@ def equatorial_orbital_angular_velocity(bh_mass, a_star, distance, direction, sh
         print(Fore.LIGHTGREEN_EX + f"Orbital Angular Velocity: {Fore.LIGHTBLUE_EX} {omega:,.6f} rad/s" + Fore.RESET)
     return omega
 
-def non_equatorial_orbital_angular_velocity_conserved_Lz(bh_mass, a_star, distance, direction, distance_array, theta_array, phi_array, show) -> np.ndarray | float:
+def non_equatorial_orbital_angular_velocity_conserved_E(bh_mass, a_star, distance, direction, distance_array, theta_array, x_array, y_array, z_array, path_parameter, show) -> np.ndarray | float:
     """
-    Calculates the coordinate orbital angular velocity at every point along a
-    prescribed non-equatorial circular path around a Kerr black hole,
-    assuming conserved dimensionless axial angular momentum.
+    Receives the black hole's properties and the orbital path arrays,
+    calculates the orbital angular velocity along a prescribed non-equatorial
+    Kerr path assuming conserved specific energy, and prints the average result.
 
-    The dimensionless axial angular momentum is calculated internally using
-    the spherical Kerr orbit constants.
+    If the initial reference motion is not timelike (norm >= 0), logs a
+    warning and returns a constant reference angular velocity array for
+    hypothetical velocity checks instead of aborting immediately.
 
     Args:
         bh_mass (int): The black hole's mass in kilograms.
         a_star (float): The black hole's dimensionless spin parameter.
-        distance (float): The constant orbital radius in meters.
+        distance (float): The initial Boyer-Lindquist radial coordinate in meters.
         direction (str): The orbital direction ('prograde' or 'retrograde').
-        distance_array (np.ndarray): The radial coordinates along the prescribed path, in meters.
-        theta_array (np.ndarray): The polar coordinates along the prescribed path, in radians.
-        phi_array (np.ndarray): The azimuthal coordinates along the prescribed path, in radians.
+        distance_array (np.ndarray): The Boyer-Lindquist radial coordinates along the path in meters.
+        theta_array (np.ndarray): The polar coordinates along the path in radians.
+        x_array (np.ndarray): The Cartesian X coordinates along the path in meters.
+        y_array (np.ndarray): The Cartesian Y coordinates along the path in meters.
+        z_array (np.ndarray): The Cartesian Z coordinates along the path in meters.
+        path_parameter (np.ndarray): The parameter values defining the orbital path.
         show (bool): Determines whether the average angular velocity is displayed.
 
     Returns:
-        np.ndarray: The coordinate orbital angular velocity at every path point,
-                    in radians per second.
-        float: Returns np.nan if the prescribed path is physically impossible
-            or if any point along the path has no valid solution.
+        angular_velocity (np.ndarray | float): Array of path angular velocities in rad/s
+                                               (including reference rates for hypothetical checks),
+                                               or np.nan on failure.
     """
-    #calculating the dimensionless axial angular momentum
-    dimensionless_axial_angular_momentum = spherical_kerr_orbit_constants(bh_mass, a_star, distance, direction, theta_array)
-    
-    #converting the coordinate arrays to numpy
-    distance_array = np.asarray(distance_array, dtype=float)
-    theta_array = np.asarray(theta_array, dtype=float)
-    phi_array = np.unwrap(np.asarray(phi_array, dtype=float))
+    #calculating the gravitational radius and singularity-free path metric terms
+    gr = gravitational_radius(bh_mass)
+    path_metric_terms_components = path_metric_terms_calculator(bh_mass, a_star, distance_array, theta_array, x_array, y_array, z_array, path_parameter)
+    dimensionless_radius = path_metric_terms_components[0]
+    azimuthal_cross_term = path_metric_terms_components[2]
+    sigma_star, delta_star, A_metric_star, g_tt_star = path_metric_terms_components[6:10]
+    g_t_phi_path_term, spatial_path_metric = path_metric_terms_components[11:13]
 
-    #checking the coordinate arrays
-    if (len(distance_array) < 2) or (len(distance_array) != len(theta_array)) or (len(distance_array) != len(phi_array)) or (not np.all(np.isfinite(distance_array))) or (not np.all(np.isfinite(theta_array))) or (not np.all(np.isfinite(phi_array))) or np.any(np.diff(phi_array) == 0):
-        print(f"{Fore.LIGHTCYAN_EX} non_equatorial orbital angular velocity calculator says:{Fore.LIGHTRED_EX} This orbit is not physically possible. choose diffrent options")
+    #calculating the reference dimensionless angular speed from the equatorial orbit
+    omega_eq_star = equatorial_orbital_angular_velocity(bh_mass, a_star, distance, direction, False) * (gr / c)
+    direction_sign = 1.0 if direction == "prograde" else -1.0
+
+    #matching the traversal sign with the prescribed loop orientation
+    mean_cross = np.mean(azimuthal_cross_term)
+    if mean_cross > 1e-12:
+        curve_orient = 1.0
+    elif mean_cross < -1e-12:
+        curve_orient = -1.0
+    else:
+        curve_orient = 1.0
+
+    target_sign = direction_sign * curve_orient
+    path_rate_ref = target_sign * abs(omega_eq_star)
+
+    #checking the timelike condition at the starting point and computing conserved energy
+    ref_norm = g_tt_star[0] + (2.0 * g_t_phi_path_term[0] * path_rate_ref) + (spatial_path_metric[0] * (path_rate_ref ** 2))
+    if not np.isfinite(ref_norm):
+        print(f"{Fore.LIGHTRED_EX}Orbit failure: Non-finite initial reference norm.{Fore.RESET}")
         return np.nan
-    
-    #calculating the kerr spin parameter
-    a = a_star * gravitational_radius(bh_mass)
+    if ref_norm >= 0:
+        print(f"{Fore.LIGHTYELLOW_EX}Warning: Initial reference motion is not timelike (norm={ref_norm:.4f}). Using reference rate for hypothetical check.{Fore.RESET}")
+        return np.full_like(dimensionless_radius, path_rate_ref * (c / gr), dtype=float)
 
-    #calculating the kerr metric parameters
-    sigma = (distance_array ** 2) + ((a ** 2) * (np.cos(theta_array) ** 2))
-    delta = (distance_array ** 2) - (2 * gravitational_radius(bh_mass) * distance_array) + (a ** 2)
-    metric_A = ((distance_array ** 2) + (a ** 2)) ** 2 - ((a ** 2) * delta * (np.sin(theta_array) ** 2))
+    specific_energy = -(g_tt_star[0] + (g_t_phi_path_term[0] * path_rate_ref)) / np.sqrt(-ref_norm)
+    if not np.isfinite(specific_energy) or specific_energy <= 0:
+        print(f"{Fore.LIGHTRED_EX}Orbit failure: Invalid specific energy (E={specific_energy}).{Fore.RESET}")
+        return np.nan
 
-    #calculating the kerr metric components
-    g_tt = -(1 - ((2 * gravitational_radius(bh_mass) * distance_array) / sigma))
-    g_t_phi = (-2 * gravitational_radius(bh_mass) * a * distance_array * (np.sin(theta_array) ** 2)) / sigma
-    g_phi_phi = (metric_A * (np.sin(theta_array) ** 2)) / sigma
+    #building the quadratic equation along the path
+    coeff_a = ((specific_energy ** 2) * spatial_path_metric) + (g_t_phi_path_term ** 2)
+    coeff_b = 2.0 * g_t_phi_path_term * ((specific_energy ** 2) + g_tt_star)
+    coeff_c = g_tt_star * ((specific_energy ** 2) + g_tt_star)
+    discriminant = (coeff_b ** 2) - (4.0 * coeff_a * coeff_c)
 
-    #calculating the polar path derivative
-    theta_phi_gradient = np.gradient(theta_array, phi_array)
+    path_rate_star = np.full_like(dimensionless_radius, np.nan, dtype=float)
 
-    #initializing the angular velocity array
-    angular_velocity = np.full_like(distance_array, np.nan, dtype=float)
+    for i in range(len(dimensionless_radius)):
+        if not np.all(np.isfinite([sigma_star[i], delta_star[i], A_metric_star[i], g_tt_star[i], spatial_path_metric[i], coeff_a[i], discriminant[i]])) or sigma_star[i] <= 0 or delta_star[i] <= 0 or A_metric_star[i] <= 0 or coeff_a[i] <= 0 or discriminant[i] < 0:
+            continue
 
-    #converting dimensionless angular momentum to geometric units
-    axial_angular_momentum = float(dimensionless_axial_angular_momentum) * gravitational_radius(bh_mass)
+        sqrt_disc = np.sqrt(discriminant[i])
+        roots = [(-coeff_b[i] + sqrt_disc) / (2.0 * coeff_a[i]), (-coeff_b[i] - sqrt_disc) / (2.0 * coeff_a[i])]
 
-    #calculating angular velocity at each path point
-    for point_index in range(len(distance_array)):
-
-        #calculating the zamo angular velocity in geometric units
-        omega_zamo = (2 * gravitational_radius(bh_mass) * a * distance_array[point_index]) / metric_A[point_index]
-
-        #including the polar component in the four-velocity norm
-        effective_g_phi_phi = g_phi_phi[point_index] + (sigma[point_index] * (theta_phi_gradient[point_index] ** 2))
-
-        #checking the metric terms
-        if (not np.all(np.isfinite([sigma[point_index], delta[point_index], metric_A[point_index], g_tt[point_index], g_t_phi[point_index], g_phi_phi[point_index], effective_g_phi_phi, omega_zamo]))) or (sigma[point_index] <= 0) or (metric_A[point_index] <= 0) or (g_phi_phi[point_index] <= 0) or (effective_g_phi_phi <= 0):
-            break
-
-        #handling zero axial angular momentum
-        if abs(dimensionless_axial_angular_momentum) <= 1e-12:
-            selected_root = omega_zamo
-
-            #calculating the four-velocity norm
-            four_velocity_norm = g_tt[point_index] + (2 * g_t_phi[point_index] * selected_root) + (effective_g_phi_phi * (selected_root ** 2))
-
-            #checking the timelike condition
-            if four_velocity_norm >= 0:
-                break
-
-        else:
-            #constructing the quadratic equation
-            coefficient_a = ((axial_angular_momentum ** 2) * effective_g_phi_phi) + (g_phi_phi[point_index] ** 2)
-            coefficient_b = (2 * (axial_angular_momentum ** 2) * g_t_phi[point_index]) + (2 * g_t_phi[point_index] * g_phi_phi[point_index])
-            coefficient_c = ((axial_angular_momentum ** 2) * g_tt[point_index]) + (g_t_phi[point_index] ** 2)
-
-            #calculating the quadratic discriminant
-            discriminant = (coefficient_b ** 2) - (4 * coefficient_a * coefficient_c)
-
-            #checking the quadratic equation
-            if (not np.all(np.isfinite([coefficient_a, coefficient_b, coefficient_c, discriminant]))) or (coefficient_a <= 0) or (discriminant < 0):
-                break
-
-            #solving the quadratic equation
-            roots = np.roots([coefficient_a, coefficient_b, coefficient_c])
-
-            #selecting the real roots
-            real_roots = roots[np.abs(roots.imag) <= (1e-12 / gravitational_radius(bh_mass))].real
-
-            #checking whether real roots exist
-            if len(real_roots) == 0:
-                break
-
-            #initializing the valid root list
-            valid_roots = []
-
-            #checking each real root
-            for root in real_roots:
-
-                #calculating the four-velocity norm
-                four_velocity_norm = g_tt[point_index] + (2 * g_t_phi[point_index] * root) + (effective_g_phi_phi * (root ** 2))
-
-                #checking the timelike condition
-                if four_velocity_norm >= 0:
-                    continue
-
-                #calculating the temporal four-velocity denominator
-                denominator = g_t_phi[point_index] + (g_phi_phi[point_index] * root)
-
-                #checking the temporal four-velocity denominator
-                if np.isclose(denominator, 0):
-                    continue
-
-                #reconstructing the temporal four-velocity component
-                temporal_four_velocity = axial_angular_momentum / denominator
-
-                #checking future-directed motion
-                if temporal_four_velocity <= 0:
-                    continue
-
-                #checking the orbital direction relative to zamo
-                if direction == "prograde" and root <= omega_zamo:
-                    continue
-
-                if direction == "retrograde" and root >= omega_zamo:
-                    continue
-
-                #storing the physically valid root
+        valid_roots = []
+        for root in roots:
+            norm = g_tt_star[i] + (2.0 * g_t_phi_path_term[i] * root) + (spatial_path_metric[i] * (root ** 2))
+            energy_denom = -(g_tt_star[i] + (g_t_phi_path_term[i] * root))
+            if norm < 0 and energy_denom > 0 and (root * target_sign) > 0:
                 valid_roots.append(root)
 
-            #checking whether a valid solution exists
-            if not valid_roots:
-                break
+        if not valid_roots:
+            continue
 
-            #selecting a continuous solution
-            if len(valid_roots) == 1:
-                selected_root = valid_roots[0]
+        prev_rate = path_rate_ref if i == 0 else path_rate_star[i - 1]
+        if np.isfinite(prev_rate):
+            path_rate_star[i] = min(valid_roots, key=lambda r: abs(r - prev_rate))
+        else:
+            path_rate_star[i] = valid_roots[0]
 
-            elif point_index > 0 and np.isfinite(angular_velocity[point_index - 1]):
-                selected_root = min(valid_roots, key=lambda root: abs(root - (angular_velocity[point_index - 1] / c)))
+    #converting angular velocity back to SI units
+    angular_velocity = path_rate_star * (c / gr)
+    valid_count = int(np.sum(np.isfinite(angular_velocity)))
+    total_count = len(angular_velocity)
 
-            else:
-                break
-
-        #converting angular velocity to si units
-        angular_velocity[point_index] = selected_root * c
-
-    #checking whether every point along the path is valid
-    if not np.all(np.isfinite(angular_velocity)):
-        print(f"{Fore.LIGHTCYAN_EX} non_equatorial orbital angular velocity calculator says:{Fore.LIGHTRED_EX} This orbit is not physically possible. choose diffrent options")
-        return np.nan
-
-    #calculating average angular velocity
-    average_angular_velocity = np.mean(angular_velocity)
-
-    #displaying the average angular velocity
     if show:
+        average_angular_velocity = np.nanmean(angular_velocity)
         print(Fore.LIGHTGREEN_EX + f"Average Orbital Angular Velocity: " + Fore.LIGHTBLUE_EX + f"{average_angular_velocity:,.6f} rad/s" + Fore.RESET)
+        if valid_count < total_count:
+            print(Fore.LIGHTYELLOW_EX + f"Note: {valid_count} of {total_count} path points had a valid timelike solution." + Fore.RESET)
 
     return angular_velocity
 
 #orbital period calculator
-def orbital_period(orbital_angular_velocity, phi_array, show) -> float:
+def orbital_period(orbital_angular_velocity, phi_array, show) -> float | np.ndarray:
     """
     Receives the orbital angular velocity, azimuthal angle array, and display option,
     then calculates, prints, and returns the orbital period.
@@ -6126,23 +6227,26 @@ def orbital_period(orbital_angular_velocity, phi_array, show) -> float:
         show (bool): Determines whether the orbital period is displayed.
 
     Returns:
-        float: The orbital period in seconds. For a scalar angular velocity,
+        orbital_period (float): The orbital period in seconds. For a scalar angular velocity,
             calculates the period using 2π / |Ω|. For an array of angular
             velocities, calculates the full azimuthal revolution period
             using numerical integration.
     """
     if not isinstance(orbital_angular_velocity, np.ndarray):
         orbital_period = (2 * np.pi) / abs(orbital_angular_velocity)
+        text = "Orbital Period:"
     else:
+        phi_array = np.unwrap(np.asarray(phi_array, dtype=float))
         orbital_period = np.trapezoid(1 / np.abs(orbital_angular_velocity), phi_array)
+        text = "Average Orbital Period:"
 
     if show == True:
-        print(Fore.LIGHTGREEN_EX + f"Orbital Period: {Fore.LIGHTBLUE_EX} {orbital_period:,.6f} Second/s" + Fore.RESET)
+        print(Fore.LIGHTGREEN_EX + f"{text} {Fore.LIGHTBLUE_EX} {orbital_period:,.6f} Second/s" + Fore.RESET)
 
     return orbital_period
 
 #orbital frequency calculator
-def orbital_frequensy(orbital_angular_velocity, phi_array, show) -> float:
+def orbital_frequensy(orbital_angular_velocity, phi_array, show) -> float | np.ndarray:
     """
     Receives the orbital angular velocity, azimuthal angle array, and display option,
     then calculates, prints, and returns the orbital frequency.
@@ -6155,89 +6259,103 @@ def orbital_frequensy(orbital_angular_velocity, phi_array, show) -> float:
         show (bool): Determines whether the orbital frequency is displayed.
 
     Returns:
-        float: The orbital frequency in revolutions per second. For a scalar angular
+        orbital_frequensy (float): The orbital frequency in revolutions per second. For a scalar angular
             velocity, calculates the frequency using |Ω| / (2π). For an array of
             angular velocities, calculates the full azimuthal revolution frequency
             using the reciprocal of numerical integration.
     """
     if not isinstance(orbital_angular_velocity, np.ndarray):
         orbital_frequensy = abs(orbital_angular_velocity) / (2 * np.pi)
+        text = "Rotation rate around the Black Hole:"
     else:
+        phi_array = np.unwrap(np.asarray(phi_array, dtype=float))
         orbital_frequensy = 1 / (np.trapezoid(1 / np.abs(orbital_angular_velocity), phi_array))
+        text = "Average Rotation rate around the Black Hole:"
 
     if show == True:
-        print(Fore.LIGHTGREEN_EX + f"Rotation rate around the Black Hole about: {Fore.LIGHTBLUE_EX} {orbital_frequensy:,.6f} Times per Second!" + Fore.RESET)
+        print(Fore.LIGHTGREEN_EX + f"{text} {Fore.LIGHTBLUE_EX} {orbital_frequensy:,.6f} Times per Second!" + Fore.RESET)
+    
     return orbital_frequensy
 
 #coordinate orbital velocity calculator
-def coordinate_orbital_velocity(orbital_angular_velocity, distance, show) -> float:
+def coordinate_orbital_velocity(bh_mass, a_star, orbital_angular_velocity, distance, theta_array, x_array, y_array, z_array, path_parameter, show) -> float:
     """
-    Receives the orbital angular velocity, orbital distance, and display option,
-    then calculates, prints, and returns the coordinate orbital velocity
-    as measured by a distant observer.
+    Receives the black hole's mass, dimensionless spin parameter, orbital angular
+    velocity, radial coordinate, orbital angle arrays, path parameter, display option,
+    and optional Cartesian path arrays, then calculates, prints, and returns the
+    coordinate orbital velocity.
 
     Args:
-        orbital_angular_velocity (float or numpy.ndarray): The orbital angular
-            velocity in radians per second.
-        distance (float): The orbital distance from the black hole's center in meters.
-        show (bool): Determines whether the coordinate orbital velocity is displayed.
+        bh_mass (int): The black hole's mass in kilograms.
+        a_star (float): The black hole's dimensionless spin parameter.
+        orbital_angular_velocity (float | np.ndarray): The orbital angular velocity
+                                                        in radians per second.
+        distance (float | np.ndarray): The Boyer-Lindquist radial coordinate or
+                                       radial coordinates along the path in meters.
+        theta_array (np.ndarray): The polar coordinates of the orbital path in radians.
+        path_parameter (np.ndarray): The parameter values defining positions along the orbital path.
+        show (bool): Determines whether the calculated velocity is displayed.
+        x_array (np.ndarray | None): The Cartesian X coordinates along the path in meters.
+        y_array (np.ndarray | None): The Cartesian Y coordinates along the path in meters.
+        z_array (np.ndarray | None): The Cartesian Z coordinates along the path in meters.
 
     Returns:
-        float: The coordinate orbital velocity in meters per second. If an array
-            of angular velocities is provided, returns the average coordinate
-            orbital velocity.
+        v_coordinate (float): The coordinate orbital velocity in meters per second.
+                              For an array of angular velocities, returns the average
+                              coordinate orbital velocity along the predefined path.
     """
-    v_coordinate = np.abs(orbital_angular_velocity) * distance
-
-    v_coordinate = np.nanmean(v_coordinate) if isinstance(v_coordinate, np.ndarray) else v_coordinate
+    if isinstance(orbital_angular_velocity, np.ndarray):
+        gr = gravitational_radius(bh_mass)
+        path_rate_star = np.asarray(orbital_angular_velocity, dtype=float) * (gr / c)
+        spatial_path_metric = path_metric_terms_calculator(bh_mass, a_star, distance, theta_array, x_array, y_array, z_array, path_parameter)[12]
+        v_coordinate = np.nanmean(c * np.sqrt(np.maximum(0.0, spatial_path_metric)) * np.abs(path_rate_star))
+        text = "Average Coordinate Orbital Velocity (as seen by Distant Observer):"
+    else:
+        g_phi_phi_star = kerr_metric_components_calculator(bh_mass, a_star, distance, np.pi / 2)[5]
+        v_coordinate = gravitational_radius(bh_mass) * np.sqrt(g_phi_phi_star) * np.abs(orbital_angular_velocity)
+        text = "Coordinate Orbital Velocity (as seen by Distant Observer):"
 
     if show == True:
-        print(Fore.LIGHTGREEN_EX + f"Orbital Velocity (as seen by Distant Observer): {Fore.LIGHTBLUE_EX} {v_coordinate:,.6f} Meter/s per Second!" + Fore.RESET)
+        print(Fore.LIGHTGREEN_EX + f"{text} {Fore.LIGHTBLUE_EX} {v_coordinate:,.6f} Meter/s per Second!" + Fore.RESET)
         print(Fore.LIGHTBLACK_EX + f"{speed_unit_manager(v_coordinate)}!" + Fore.RESET)
+
     return v_coordinate
 
 #local orbital velocity calculators
-def equatorial_local_orbital_velocity(a_star, event_horizon_radius, orbital_angular_velocity, frame_dragging_angular_velocity, distance, gravitational_radius, show) -> float:
+def equatorial_local_orbital_velocity(bh_mass, a_star, event_horizon_radius, orbital_angular_velocity, frame_dragging_angular_velocity, distance, theta, show) -> float:
     """
-    Receives the black hole's dimensionless spin parameter, event horizon radius,
-    orbital angular velocity, frame-dragging angular velocity, orbital distance,
-    gravitational radius, and display option,
-    then calculates, prints, and returns the local orbital velocity.
+    Calculates and returns the local orbital velocity of an object
+    in a circular equatorial orbit around the black hole.
 
     Args:
+        bh_mass (int): The black hole's mass in kilograms.
         a_star (float): The black hole's dimensionless spin parameter.
         event_horizon_radius (float): The event horizon radius in meters.
         orbital_angular_velocity (float): The orbital angular velocity in radians per second.
         frame_dragging_angular_velocity (float): The frame-dragging angular velocity in radians per second.
         distance (float): The orbital distance from the black hole's center in meters.
-        gravitational_radius (float): The black hole's gravitational radius in meters.
-        show (bool): Determines whether the local orbital velocity is displayed.
+        theta (float): The polar angle in radians.
+        show (bool): Determines whether the calculated velocity is displayed.
 
     Returns:
-        float: The local orbital velocity in meters-per-second.
+        v_local (float): The local orbital velocity in meters per second.
     """
     if distance - event_horizon_radius == 0:
         print(Fore.RED + f"there is NO Real Orbital Velocity at the Edge of the Event Horizon!!!" + Fore.RESET)
         return 0
     else:
-        dimensionless_radius = distance / gravitational_radius
+        dimensionless_radius = distance / gravitational_radius(bh_mass)
         if a_star == 0:
             v_local = c * np.sqrt(1 / (dimensionless_radius - 2))  
         else:
+            #calculating kerr metric components (dimensionless)
+            kerr_metric_components = kerr_metric_components_calculator(bh_mass, a_star, distance, theta)
+            g_phi_phi_star, lapse_function = kerr_metric_components[5], kerr_metric_components[8]
+
             #Ω*
             omega_rel = orbital_angular_velocity - frame_dragging_angular_velocity
-            #Δ*
-            delta_star = (dimensionless_radius ** 2) - (2 * dimensionless_radius) + (a_star ** 2)
-            #Σ*
-            sigma_star = dimensionless_radius ** 2
-            #A*
-            A_metric_star = ((((dimensionless_radius ** 2) + (a_star ** 2)) ** 2) - ((a_star ** 2) * (delta_star)))
-            #α*
-            lapse_function = np.sqrt((delta_star * sigma_star) / A_metric_star)
-            #gΦΦ*
-            g_phiphi_star = A_metric_star / sigma_star
 
-            v_local = abs(((omega_rel) * (gravitational_radius) * np.sqrt(g_phiphi_star)) / (lapse_function))
+            v_local = abs(((omega_rel) * (gravitational_radius(bh_mass)) * np.sqrt(g_phi_phi_star)) / (lapse_function))
 
         if show == True:
             print(Fore.LIGHTGREEN_EX + f"Local Orbital Velocity: {Fore.LIGHTBLUE_EX} {v_local:,.6f} Meter/s per Second!" + Fore.RESET)
@@ -6245,129 +6363,123 @@ def equatorial_local_orbital_velocity(a_star, event_horizon_radius, orbital_angu
 
         return v_local
 
-def non_equatorial_local_orbital_velocity(a_star, event_horizon_radius, orbital_angular_velocity, frame_dragging_angular_velocity, distance_array, theta_array, phi_array, gravitational_radius, show) -> float | None:
+def non_equatorial_local_orbital_velocity(bh_mass, a_star, event_horizon_radius, orbital_angular_velocity, distance_array, theta_array, x_array, y_array, z_array, path_parameter, show) -> float | None:
     """
-    Receives the black hole's dimensionless spin parameter, event horizon radius,
-    orbital angular velocity, frame-dragging angular velocity, orbital distance array,
-    polar angle array, azimuthal angle array, gravitational radius, and display option,
-    then calculates, prints, and returns the average local orbital velocity along a
-    prescribed non-equatorial circular path around a Kerr black hole.
+    Calculates and returns the average local orbital velocity of an object
+    along a prescribed non-equatorial path around a Kerr black hole using the
+    singularity-free path metric terms.
+
+    Flags estimates exceeding the speed of light as hypothetical/superluminal,
+    and when valid points produce a negative radicand, reports a separate
+    non-physical magnitude estimate without returning it as a valid average.
 
     Args:
+        bh_mass (int): The black hole's mass in kilograms.
         a_star (float): The black hole's dimensionless spin parameter.
         event_horizon_radius (float): The event horizon radius in meters.
-        orbital_angular_velocity (numpy.ndarray): The orbital angular velocity along the path in radians per second.
-        frame_dragging_angular_velocity (numpy.ndarray): The frame-dragging angular velocity along the path in radians per second.
-        distance_array (numpy.ndarray): The radial coordinates of the object's path in meters.
-        theta_array (numpy.ndarray): The polar coordinates of the object's path in radians.
-        phi_array (numpy.ndarray): The azimuthal coordinates of the object's path in radians.
-        gravitational_radius (float): The gravitational radius of the black hole in meters.
+        orbital_angular_velocity (np.ndarray): The path angular velocity array in radians per second.
+        distance_array (np.ndarray): The radial coordinates of the object's path in meters.
+        theta_array (np.ndarray): The polar coordinates of the object's path in radians.
+        x_array (np.ndarray): The Cartesian X coordinates along the path in meters.
+        y_array (np.ndarray): The Cartesian Y coordinates along the path in meters.
+        z_array (np.ndarray): The Cartesian Z coordinates along the path in meters.
+        path_parameter (np.ndarray): The parameter values defining the orbital path.
         show (bool): Determines whether the calculated velocity is displayed.
 
     Returns:
-        float | None: The average local orbital velocity along the path
-                     in meters per second, or None if no valid velocity
-                     could be calculated.
+        average_v_local (float | None): The average local orbital velocity along the path
+                                        in meters per second, or None if no valid velocity
+                                        could be calculated.
     """
-
-    #converting inputs to numpy arrays
     distance_array = np.asarray(distance_array, dtype=float)
-    theta_array = np.asarray(theta_array, dtype=float)
-    phi_array = np.unwrap(np.asarray(phi_array, dtype=float))
-    orbital_angular_velocity = np.asarray(orbital_angular_velocity, dtype=float)
-    frame_dragging_angular_velocity = np.asarray(frame_dragging_angular_velocity, dtype=float)
+    gr = gravitational_radius(bh_mass)
+    path_rate_star = np.asarray(orbital_angular_velocity, dtype=float) * (gr / c)
+    path_metric_terms_components = path_metric_terms_calculator(bh_mass, a_star, distance_array, theta_array, x_array, y_array, z_array, path_parameter)
+    sin_theta_squared, azimuthal_cross_term, azimuthal_term_squared, polar_gradient_squared, dimensionless_radius_gradient, sigma_star, delta_star, A_metric_star = path_metric_terms_components[1:9]
+    g_rr_star = path_metric_terms_components[10]
+    lapse_function, omega_zamo_star = path_metric_terms_components[13:15]
 
-    #calculating the dimensionless radius
-    dimensionless_radius = distance_array / gravitational_radius
+    v_phi_rel_sq = (A_metric_star / sigma_star) * ((azimuthal_term_squared * (path_rate_star ** 2)) - (2.0 * omega_zamo_star * azimuthal_cross_term * path_rate_star) + ((omega_zamo_star ** 2) * sin_theta_squared))
+    v_theta_sq = sigma_star * polar_gradient_squared * (path_rate_star ** 2)
+    v_r_sq = g_rr_star * (dimensionless_radius_gradient ** 2) * (path_rate_star ** 2)
 
-    #calculating Σ*
-    sigma_star = (dimensionless_radius ** 2) + (a_star ** 2) * (np.cos(theta_array) ** 2)
-
-    #calculating Δ*
-    delta_star = (dimensionless_radius ** 2) - (2 * dimensionless_radius) + (a_star ** 2)
-
-    #calculating the Kerr metric parameter A*
-    A_metric_star = ((dimensionless_radius ** 2 + a_star ** 2) ** 2) - (a_star ** 2 * delta_star * np.sin(theta_array) ** 2)
-
-    #calculating the metric components
-    g_phiphi_star = (A_metric_star * np.sin(theta_array) ** 2) / sigma_star
-
-    #calculating the lapse function
-    lapse_function = np.sqrt((delta_star * sigma_star) / A_metric_star)
-
-    #calculating the polar path derivative
-    theta_phi_gradient = np.gradient(theta_array, phi_array)
-
-    #calculating the azimuthal velocity relative to ZAMO
-    omega_relative = orbital_angular_velocity - frame_dragging_angular_velocity
-
-    #calculating the azimuthal velocity component
-    v_phi = g_phiphi_star * ((omega_relative * gravitational_radius) / c) ** 2
-
-    #calculating the polar velocity component
-    v_theta = sigma_star * ((orbital_angular_velocity * gravitational_radius / c) * theta_phi_gradient) ** 2
-
-    #initializing the local orbital velocity array
     v_local = np.full_like(distance_array, np.nan, dtype=float)
-
-    #checking valid positions outside the event horizon
     valid_positions = (distance_array > event_horizon_radius) & (delta_star > 0) & (lapse_function > 0)
 
-    #calculating the local orbital velocity
-    v_local[valid_positions] = c * np.sqrt(v_phi[valid_positions] + v_theta[valid_positions]) / lapse_function[valid_positions]
+    hypothetical_positions = valid_positions & ((v_phi_rel_sq + v_theta_sq + v_r_sq) < 0)
+    hypothetical_v_local = np.full_like(distance_array, np.nan, dtype=float)
 
-    #calculating the average local orbital velocity
-    if np.any(np.isfinite(v_local)):
-        average_v_local = np.nanmean(v_local)
-    else:
+    hypothetical_v_local[hypothetical_positions] = (c * np.sqrt(np.abs(v_phi_rel_sq[hypothetical_positions] + v_theta_sq[hypothetical_positions] + v_r_sq[hypothetical_positions]))) / lapse_function[hypothetical_positions]
+
+    v_local[valid_positions] = (c * np.sqrt(np.maximum(0.0, v_phi_rel_sq[valid_positions] + v_theta_sq[valid_positions] + v_r_sq[valid_positions]))) / lapse_function[valid_positions]
+
+    average_v_local = np.nanmean(v_local) if np.any(np.isfinite(v_local)) else None
+
+
+    if average_v_local is None:
         print(Fore.LIGHTRED_EX + "Error: No valid local orbital velocity could be calculated." + Fore.RESET)
         return None
 
     if show == True:
         print(Fore.LIGHTGREEN_EX + f"Average Local Orbital Velocity: {Fore.LIGHTBLUE_EX} {average_v_local:,.6f} Meter/s per second" + Fore.RESET)
-        print(Fore.LIGHTBLACK_EX + f"{speed_unit_manager(average_v_local)}!" + Fore.RESET)
+        extra_tag = " (HYPOTHETICAL / SUPERLUMINAL, above c!)" if average_v_local > c else "!"
+        print(Fore.LIGHTBLACK_EX + f"{speed_unit_manager(average_v_local)}{extra_tag}" + Fore.RESET)
+
+    if show == True and np.any(np.isfinite(hypothetical_v_local)):
+        average_hypothetical_v_local = np.nanmean(hypothetical_v_local)
+        print(Fore.LIGHTRED_EX + f"Average Hypothetical (Negative-Radicand) Local Velocity: {Fore.LIGHTBLUE_EX} {average_hypothetical_v_local:,.6f} Meter/s per second" + Fore.RESET)
+        print(Fore.LIGHTBLACK_EX + f"{speed_unit_manager(average_hypothetical_v_local)} (non-physical)!" + Fore.RESET)
 
     return average_v_local
 
 
 #time
-def time_dilation(bh_type, bh_mass, a_star, xp_type, direction, distance, proper_time, theta, show) -> float | bool: 
+def time_dilation(bh_type, bh_mass, a_star, xp_type, direction, distance, proper_time, theta, orbital_angular_velocity, distance_array, theta_array, x_array, y_array, z_array, path_parameter, show) -> float | bool: 
     """
     Calculates the time dilation experienced by stationary or orbiting objects
     near Schwarzschild and Kerr black holes, based on the black hole's mass,
     spin parameter, and the object's position and motion.
 
-    Supports stationary observers and circularly orbiting objects, using
-    the Schwarzschild and Kerr spacetime metrics.
+    Supports stationary observers, equatorial circular orbits, and prescribed
+    non-equatorial Kerr orbital paths using the Schwarzschild and Kerr
+    spacetime metrics.
 
     Args:
         bh_type (str): The black hole type. Accepts 'schw' or '1'
                     for a Schwarzschild black hole, and 'kerr' or '2'
                     for a Kerr black hole.
-
-        bh_mass (float): The black hole's mass in kilograms.
-
+        bh_mass (int): The black hole's mass in kilograms.
         a_star (float): The dimensionless spin parameter of the black hole.
-
         xp_type (str): The object's experience type. Accepts '1' for
                     a stationary object and '2' for an orbiting object.
-
         direction (str): The orbital direction ('prograde' or 'retrograde')
                         for circular orbits around Kerr black holes.
-
         distance (float): The object's Boyer-Lindquist radial coordinate
                         in meters.
-
         proper_time (tuple): A tuple containing the proper time experienced
                             by the object and its corresponding time unit.
-
         theta (float): The object's polar angle in radians.
-
+        orbital_angular_velocity (float | np.ndarray | str): The orbital angular
+                                    velocity in radians per second (scalar for
+                                    equatorial orbits, array for non-equatorial
+                                    paths, or '' when unused).
+        distance_array (np.ndarray | str): Boyer-Lindquist radial coordinates
+                                    along a non-equatorial path in meters, or ''.
+        theta_array (np.ndarray | str): Polar coordinates along a non-equatorial
+                                    path in radians, or ''.
+        x_array (np.ndarray | str): Cartesian X coordinates along a non-equatorial
+                                    path in meters, or ''.
+        y_array (np.ndarray | str): Cartesian Y coordinates along a non-equatorial
+                                    path in meters, or ''.
+        z_array (np.ndarray | str): Cartesian Z coordinates along a non-equatorial
+                                    path in meters, or ''.
+        path_parameter (np.ndarray | str): Independent parameter values defining
+                                    a non-equatorial path, or ''.
         show (bool): Determines whether the calculated time dilation results
                     are displayed.
 
     Returns:
-        float: The elapsed coordinate time measured by a distant observer,
+        universe_time (float): The elapsed coordinate time measured by a distant observer,
             expressed in the same time unit as the input proper time.
 
         bool: False if the selected position or configuration is invalid.
@@ -6401,44 +6513,67 @@ def time_dilation(bh_type, bh_mass, a_star, xp_type, direction, distance, proper
             return False
 
     #kerr black hole and orbiting
-    elif bh_type in ["schw", "2"] and xp_type == "2":
-        #calculating dimensionless_radius
-        #r*
-        dimensionless_radius = distance / gravitational_radius(bh_mass)
+    elif bh_type in ["kerr", "2"] and xp_type == "2":
 
-        #calculating kerr metric parameters(dimensionless)
+        #equatorial orbit
+        if not isinstance(orbital_angular_velocity, np.ndarray):
 
-        #Σ*
-        sigma_star = (dimensionless_radius ** 2) + ((a_star ** 2) * (np.cos(theta) ** 2))
+            if not np.isfinite(orbital_angular_velocity):
+                print(Fore.RED + "This Orbit Is Not Physically Possible. No Timelike Circular Path Exists in This Region!" + Fore.RESET)
+                return False
 
-        #calculating kerr metric components
+            g_tt_star, g_t_phi_star, g_phi_phi_star = kerr_metric_components_calculator(bh_mass, a_star, distance, theta)[3:6]
+            omega_star = orbital_angular_velocity * ((gravitational_constant * bh_mass) / c3)
+            norm = g_tt_star + (2 * g_t_phi_star * omega_star) + (g_phi_phi_star * (omega_star ** 2))
 
-        #gtt
-        time_component = -(1 - ((2 * dimensionless_radius) / sigma_star))
+            if not np.isfinite(norm) or norm >= 0:
+                print(Fore.RED + "This Orbit Is Not Physically Possible. No Timelike Circular Path Exists in This Region!" + Fore.RESET)
+                return False
 
-        #gtΦ*
-        time_azimuthal_component = -(((2 * a_star) * (dimensionless_radius) * (np.sin(theta) ** 2)) / (sigma_star))
+            universe_time = proper_time[0] / np.sqrt(-norm)
 
-        #gΦΦ*
-        azimuthal_azimuthal_component = (np.sin(theta) ** 2) * ((dimensionless_radius ** 2) + (a_star ** 2) + (((2 * (a_star ** 2)) * (dimensionless_radius) * (np.sin(theta) ** 2)) / (sigma_star)))
+        else:
+            #non-equatorial orbit
+            if any(isinstance(arr, str) and arr == "" for arr in(distance_array, theta_array, x_array, y_array, z_array, path_parameter)):
+                print(Fore.RED + "Error: Path arrays are required for non-equatorial Kerr time dilation." + Fore.RESET)
+                return False
 
-        #Ω*
-        omega_star = equatorial_orbital_angular_velocity(bh_mass, a_star, distance, direction, False) * ((gravitational_constant * bh_mass) / c3)
+            gr = gravitational_radius(bh_mass)
+            omega_arr = np.asarray(orbital_angular_velocity, dtype=float)
+            omega_star = omega_arr * (gr / c)
 
-        ##calculating time dilation 
-        try:
-            universe_time = proper_time[0] / np.sqrt(-((time_component) + (2 * time_azimuthal_component * omega_star) + (azimuthal_azimuthal_component * (omega_star ** 2))))
-        except ValueError or ZeroDivisionError:
-            print(Fore.RED + "This Orbit Is Not Physically Possible. No Timelike Circular Path Exists in This Region!" + Fore.RESET)
-            return False
+            path_metric_terms = path_metric_terms_calculator(bh_mass, a_star, distance_array, theta_array, x_array, y_array, z_array, path_parameter)
+            g_tt_star = path_metric_terms[9]
+            g_t_phi_path_term = path_metric_terms[11]
+            spatial_path_metric = path_metric_terms[12]
+
+            norm = g_tt_star + (2 * g_t_phi_path_term * omega_star) + (spatial_path_metric * (omega_star ** 2))
+            valid = (np.isfinite(norm) & np.isfinite(omega_arr) & (np.abs(omega_arr) > 0) & (norm < 0))
+            valid_count = int(np.sum(valid))
+            total_count = len(norm)
+
+            if valid_count == 0:
+                print(Fore.RED + "This Orbit Is Not Physically Possible. No Timelike Path Points Exist Along This Orbit!" + Fore.RESET)
+                return False
+
+            #pointwise average of the time dilation factor over valid path points
+            dt_over_dtau = 1 / np.sqrt(-norm[valid])
+            time_dilation_factor = float(np.mean(dt_over_dtau))
+            universe_time = proper_time[0] * time_dilation_factor
+
+            if show:
+                if valid_count < total_count:
+                    print(Fore.LIGHTYELLOW_EX + f"Note: Calculated over {valid_count} of {total_count} timelike path points." + Fore.RESET)
 
         if show:
             print(Fore.LIGHTGREEN_EX + f"If the object spend {Fore.LIGHTBLUE_EX} {proper_time[0]:,.3f} {time_type_list[proper_time[1]]} {Fore.LIGHTGREEN_EX} near this Kerr Black Hole while it's orbiting {direction.capitalize()}, then about {Fore.LIGHTBLUE_EX} {universe_time:,.3f} {time_type_list[proper_time[1]]} {Fore.LIGHTGREEN_EX} will pass in the universe!", end="\n")
             print(Fore.LIGHTCYAN_EX + f"so it'll Time Travel about {Fore.LIGHTBLUE_EX} {universe_time - proper_time[0]:,.3f} {time_type_list[proper_time[1]]}" + Fore.RESET)
-
-            return False
-
+    else:
+        print(Fore.RED + "No Possible Experience, No Time Dilation!" + Fore.RESET)
+        return False
+    
     return universe_time
+
 
 #statistics saver
 def statistics(fieldname, value) -> None:
@@ -6472,6 +6607,7 @@ def statistics(fieldname, value) -> None:
         saver.writeheader()
         saver.writerows(bh_data)
         # bh_data = [{}]
+
 
 #calling the engine
 if __name__ == "__main__":
